@@ -115,12 +115,19 @@ def run_promote(
         print("nothing to promote", file=out)
         return 0
 
-    return _post_batches(api, pending, batches, start_cursor=after_public_id, out=out)
+    return _post_batches(api, batches, start_cursor=after_public_id, out=out)
+
+
+def _resume_hint(cursor: str | None) -> str:
+    # Exclusive afterPublicId: only a committed cursor is safe. A first-window
+    # miss must not suggest the unwritten first public_id.
+    if cursor:
+        return f"resume: researcher promote --after-public-id {cursor}"
+    return "resume: researcher promote  (retry from the start; do not pass --after-public-id)"
 
 
 def _post_batches(
     api: ApiClient,
-    pending: list[LaunchDraft],
     batches: list[list[LaunchDraft]],
     *,
     start_cursor: str | None,
@@ -129,6 +136,7 @@ def _post_batches(
     cursor = start_cursor
     wrote = 0
     failed = 0
+    incomplete = False
     total = len(batches)
     try:
         for index, chunk in enumerate(batches, start=1):
@@ -147,13 +155,14 @@ def _post_batches(
             results = response.get("results") if isinstance(response, dict) else None
             if not isinstance(results, list):
                 raise PromoteError(
-                    f"unexpected :batch body (missing results); "
-                    f"resume --after-public-id {cursor or first_id}"
+                    f"unexpected :batch body (missing results); {_resume_hint(cursor)}"
                 )
+            window_failed = 0
             for row in results:
                 if isinstance(row, dict) and row.get("ok"):
                     wrote += 1
                 else:
+                    window_failed += 1
                     failed += 1
                     public_id = row.get("public_id") if isinstance(row, dict) else "?"
                     error = row.get("error") if isinstance(row, dict) else row
@@ -163,21 +172,30 @@ def _post_batches(
                 if isinstance(response, dict)
                 else None
             )
-            cursor = next_cursor or last_id
+            if not isinstance(next_cursor, str) or not next_cursor:
+                print("  nextPromoteCursor=  (stop; do not skip this window)", file=out)
+                if index < total:
+                    incomplete = True
+                break
+            if window_failed:
+                # Replay this window. last-written cursor would skip failed ids.
+                print(
+                    f"  nextPromoteCursor={next_cursor}  "
+                    f"(stop; {window_failed} row(s) failed)",
+                    file=out,
+                )
+                break
+            cursor = next_cursor
             print(f"  nextPromoteCursor={cursor}", file=out)
     except ApiError as exc:
-        hint = cursor or (pending[0]["public_id"] if pending else "")
-        raise PromoteError(
-            f"{exc}\nresume: researcher promote --after-public-id {hint}"
-        ) from exc
+        raise PromoteError(f"{exc}\n{_resume_hint(cursor)}") from exc
     except ConnectionError as exc:
-        hint = cursor or (pending[0]["public_id"] if pending else "")
-        raise PromoteError(
-            f"{exc}\nresume: researcher promote --after-public-id {hint}"
-        ) from exc
+        raise PromoteError(f"{exc}\n{_resume_hint(cursor)}") from exc
 
     print(f"done  wrote={wrote}  failed={failed}  cursor={cursor}", file=out)
-    return 1 if failed else 0
+    if failed or incomplete:
+        print(_resume_hint(cursor), file=out)
+    return 1 if failed or incomplete else 0
 
 
 def fetch_remote_catalog(api: ApiClient) -> dict[str, dict[str, Any]]:
