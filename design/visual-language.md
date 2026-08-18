@@ -25,7 +25,7 @@ Locked product rules this language must not reopen:
 | Rail canvas | The window | Void background (`--sc-bg-void`). Rockets stand on an implied pad line. Year ticks along the bottom. |
 | Vehicle sprite | Identity | Family glyph → silhouette → detailed 2D stack. Nose `+Y` (up). Time is `+X`. |
 | Prompted play | What happened | Kinematic tracks + beats. One animation at a time. Plume only while playing and only after `ignition`. |
-| Focus card | Facts | Name, NET, vehicle, status, `is_current` summary (or a one-word status line), sources. Overlay; the rail stays visible. |
+| Focus card | Facts | Name, NET, vehicle, status, `is_current` summary (or a factual status line), sources. Overlay; the rail stays visible. |
 | Site chrome | Shell | Header, about, API docs link. Recedes. No competing illustration. |
 
 Do not put marketing art, crew portraits, pad photography, or Earth-from-orbit plates on the rail.
@@ -39,9 +39,9 @@ Do not put marketing art, crew portraits, pad photography, or Earth-from-orbit p
 
 ## Level of detail
 
-Sizes are **CSS pixels of sprite width** on the rail (vehicle is taller than wide). Timeline swaps `AssetRef.lod` at these widths, not at zoom-name guesses.
+Sizes are **CSS pixels of sprite width** on the rail (vehicle is taller than wide). Timeline swaps `AssetRef.lod` using the thresholds below, not at zoom-name guesses.
 
-| LOD | Width | Asset | What must read |
+| LOD | Looks-right width | Asset | What must read |
 | --- | --- | --- | --- |
 | Cluster | — | Year-stack badge, not a rocket | Count in that cluster. No family identity. |
 | `glyph` | **8–16 px** | Family glyph | “This is an R-7 / Falcon 9 / Shuttle,” not stage count. **No plume.** |
@@ -49,7 +49,18 @@ Sizes are **CSS pixels of sprite width** on the rail (vehicle is taller than wid
 | `detailed` | **56–96 px** | Vehicle-accurate 2D | Config-level drawing (Block 5 vs earlier, side boosters, fairing shape). **No baked plume.** |
 | Play | same as `detailed` | `detailed` + tracks | Stages separate, payload deploys, booster returns when the flight did. Plume is a **player overlay**, never pixels in the SVG. |
 
-Hysteresis: switch up at the high edge, down 4 px below the low edge, so the rail does not flicker.
+Looks-right widths are paint targets, not swap edges. Let `w` be sprite width in CSS px. Cluster badges replace a sprite when layout has clustered that `publicId` (not a width rule). Otherwise:
+
+```text
+switch up:    glyph → silhouette at w ≥ 24
+              silhouette → detailed at w ≥ 56
+switch down:  detailed → silhouette at w < 52
+              silhouette → glyph at w < 20
+floor / ceil: w < 8  stay glyph (no smaller asset)
+              w > 96 stay detailed
+```
+
+The 17–23 and 49–55 bands stay on the **current** LOD until they cross a threshold above. That 4 px hysteresis is below the next LOD’s **low** edge (24 − 4 = 20, 56 − 4 = 52), so a sprite sitting at 16–20 px does not oscillate.
 
 Assets live at `/assets/visual/{familyId}/{lod}.{svg\|png}`. Missing family → `_generic` (silhouette by stage count). Long tail stays generic until a family file exists.
 
@@ -67,20 +78,23 @@ Dark void, muted metal rockets, brass focus — not neon space-opera.
 ## Motion
 
 - Rest pose is the stacked vehicle on the pad, `t = 0`, engines dark.
-- Play starts only from a **flown, non-greyed** focused vehicle (click or `Space`). First frame < 150 ms (assets preloaded at focus LOD).
+- Play starts only from a focused vehicle that is **not greyed** and whose `status` is not `scrubbed` or `cancelled` (click or `Space`). First frame < 150 ms (assets preloaded at focus LOD).
 - Duration comes from the family spec (`12000–25000 ms` typical). Do not ease into a “hero shot” after SECO; end on the last track sample.
-- One play at a time. Starting another cancels the current play and returns that vehicle to rest (or to its failure freeze if it had already hit `failure`).
+- One play at a time. Starting another cancels the current play and returns that vehicle to rest (full metal, unfrozen). Failure freeze is a play-state, not a rail recolour — see [`failure-depiction.md`](failure-depiction.md).
 - Greyed: **`play()` is a no-op.** Not a muted pad-hold. Not a 0%-opacity plume. See Decision 22.
+- `scrubbed` / `cancelled`: card only, `play()` no-op, rest metals, no plume. Not the greyed path unless `greyed` is also true.
 - Failure: clock stops on the `failure` beat. No debris emitters. See [`failure-depiction.md`](failure-depiction.md).
 
 ## Input
 
-| Input | Flown, `greyed === false` | `greyed === true` |
-| --- | --- | --- |
-| Click vehicle | Start play if idle; if already playing, open the card | Open scheduled card + sources only |
-| `Space` (focused vehicle) | Same as click-to-play | Same as click: card + sources only, **never** play |
-| Click empty rail / Esc | Dismiss card; cancel play back to rest | Dismiss card |
-| Hover | Raise toward `silhouette` / `detailed` | Same LOD swap; still no plume |
+Resolve left to right: `greyed === true` first, then `status ∈ {scrubbed, cancelled}`, then flown. Failure freeze is a play-state — see [`failure-depiction.md`](failure-depiction.md).
+
+| Input | Flown (`greyed === false`, not scrubbed/cancelled) | `status ∈ {scrubbed, cancelled}` | `greyed === true` |
+| --- | --- | --- | --- |
+| Click vehicle | Idle: start play. Clock running: open the card. Frozen at `failure`: open/focus the card (already opened at the beat). | Open the card (`Scrubbed.` / `Cancelled.`). `play()` no-op. Rest metals, no plume. | Open scheduled card + sources only |
+| `Space` (focused vehicle) | Idle: start play. Clock running: open the card. Frozen: replay from `t = 0` through the freeze. | Same as click: card only, **never** play | Same as click: card + sources only, **never** play |
+| Click empty rail / Esc | Dismiss card; cancel play back to rest (full metal, unfrozen) | Dismiss card | Dismiss card |
+| Hover | Raise toward `silhouette` / `detailed` | Same LOD swap; rest metals; no plume | Same LOD swap; still no plume |
 
 Host node may set `tabIndex=0`. A parallel text-list fallback is a v1 non-goal. `Space` on the focused vehicle is the a11y commitment.
 

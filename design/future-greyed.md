@@ -36,7 +36,7 @@ Apply the greyed ColorMatrix from [`typography-color.md`](typography-color.md) f
 | Sprite alpha | **0.85** |
 | Plume | **off** — do not instantiate the overlay |
 | Focus ring | still `--sc-focus` when selected (so keyboard users can find it) |
-| LOD | same width breakpoints as flown (`glyph` 8–16, `silhouette` 24–48, `detailed` 56–96) |
+| LOD | same looks-right widths and swap thresholds as flown (`visual-language.md`: up at 24 / 56, down at 20 / 52) |
 
 Use the matrix, not a flat `#9AA3B5` tint, so an R-7 glyph and a Falcon glyph stay distinguishable.
 
@@ -93,7 +93,7 @@ Greyed rows still obey Decision 13: the centrepiece query is `class=orbital&incl
 
 - [ ] `greyed === true` ⇒ `play()` returns without starting the beat clock.
 - [ ] Click and `Space` open the scheduled card + sources; they do not toggle play.
-- [ ] ColorMatrix `sat=0.18`, `lum=0.72`, `alpha=0.85` while greyed.
+- [ ] Greyed mix `sat=0.18`, `lum=0.72`, `alpha=0.85` (custom matrix in `typography-color.md`; **not** `ColorMatrixFilter.saturate(0.18)`).
 - [ ] Plume overlay not constructed (or constructed hidden and never shown).
 - [ ] No pad-hold pose distinct from rest.
 - [ ] Tests on `packages/fixtures/synthetic` include at least one greyed future: assert no takeoff and card-only on click / `Space`.

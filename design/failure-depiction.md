@@ -27,7 +27,7 @@ The visual-spec marks the moment with a beat `type: "failure"` (often via `launc
 
 Prefer a researched `extraBeats` entry (PR-C02 / C03). The fallback exists so `_generic` + synthetics never invent an explosion.
 
-`scrubbed` and `cancelled` are **not** failures. They are not playable takeoffs. Treat them as card-only if they appear; they are not on the greyed-future path unless `greyed` is also true.
+`scrubbed` and `cancelled` are **not** failures. They are not playable takeoffs: `play()` is a no-op, rest metals, no plume, card only (`Scrubbed.` / `Cancelled.`, `--sc-status-scheduled`). They are not on the greyed-future path unless `greyed` is also true. See the input table in [`visual-language.md`](visual-language.md).
 
 ## Play contract
 
@@ -38,13 +38,13 @@ t = 0                    rest pose, full metal, plume off
 ignition … failure-ε     normal play, plume allowed
 t = failure beat         STOP the clock
                          hide plume immediately
-                         apply failure ColorMatrix (sat 0.22, lum 0.78, alpha 1.00)
+                         apply failure mix (sat 0.22, lum 0.78, alpha 1.00; not saturate())
                          hold every stage at that sample
                          open or update the card with the factual caption
 t > failure              must not sample tracks; must not loop; must not “fall”
 ```
 
-Re-prompting a frozen vehicle replays from `t = 0` through the freeze — it does not resume past the beat.
+Click while frozen opens or focuses the card (already opened at the beat). A second `Space`, or any explicit re-prompt, replays from `t = 0` through the freeze — it does not resume past the beat.
 
 Starting a *different* vehicle’s play returns this one to **rest** (full metal, unfrozen). The failure treatment is a play-state, not a permanent recolour of the rail icon. At rest, a failed flight looks like every other flown stack; the card (once opened) carries the status.
 
@@ -69,7 +69,7 @@ On freeze — and whenever the card is open for that `publicId` — show exactly
 
 If `pendingReview: true`, **do not** show the pending draft. Do not show a “review pending” badge on the public card (no review UI in v1).
 
-Caption type: `--sc-type-body` for `is_current`, `--sc-type-status` for the one-word line. Colour: `--sc-ink-muted` / `--sc-status-failure` (or `--sc-status-partial` / `--sc-status-prelaunch`). Never white-on-red.
+Caption type: `--sc-type-body` for `is_current`, `--sc-type-status` for the factual status line. Colour: `--sc-ink-muted` / `--sc-status-failure` (or `--sc-status-partial` / `--sc-status-prelaunch`). Never white-on-red.
 
 Sources on the card use the Researcher-weighted set (official reports first: Rogers, CAIB, Nedelin literature, CRS-7, Amos-6 statements, IFT reports). Design does not rewrite them.
 
@@ -110,6 +110,6 @@ If a storyboard in PR-C02 is more dramatic than this table, the storyboard is wr
 | `greyed` | `true` | `false` |
 | Play | **No.** Decision 22 | Yes, up to the freeze |
 | Rest appearance | Always desaturated, no plume | Full metal until play hits `failure` |
-| Click / `Space` | Scheduled card + sources only | Play, then card with factual caption |
+| Click / `Space` | Scheduled card + sources only | Idle: play through freeze + card. Frozen click: card. Frozen `Space`: replay from `t = 0`. |
 
 Do not desaturate failed vehicles on the rail at rest “so people know.” That collapses Decision 22’s signal (not yet flown) into a mood. Status is on the card.

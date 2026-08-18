@@ -46,7 +46,18 @@ Landing target for a recoverable stage defaults to `x = -0.4` (`_generic`) unles
 
 ## LOD paint
 
-Sizes repeat [`visual-language.md`](visual-language.md) so this file is sufficient at the easel.
+Sizes repeat [`visual-language.md`](visual-language.md) so this file is sufficient at the easel. Looks-right widths (`glyph` 8–16, `silhouette` 24–48, `detailed` 56–96) are paint targets. Swap on sprite width `w` (CSS px):
+
+```text
+switch up:    glyph → silhouette at w ≥ 24
+              silhouette → detailed at w ≥ 56
+switch down:  detailed → silhouette at w < 52
+              silhouette → glyph at w < 20
+floor / ceil: w < 8  stay glyph (no smaller asset; cluster badge may replace the sprite)
+              w > 96 stay detailed
+```
+
+The 17–23 and 49–55 bands keep the current LOD until they cross a threshold above. Play always uses `detailed` + tracks.
 
 ### `glyph` (8–16 px wide)
 
