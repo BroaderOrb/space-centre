@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import {
   DEFAULT_FAMILY_ID,
   afterCursor,
+  axisIso,
+  claimIfMatch,
   compareLaunchOrder,
   cursorFor,
   familyFrom,
+  inAxisWindow,
   isGreyed,
   lodAssetId,
   matchesClassPredicate,
@@ -425,7 +428,7 @@ export type CatalogError =
 
 export type CatalogStore = {
   listIndex(filter: ClassFilter, now: Date): Promise<{ items: IndexItem[]; maxUpdatedAt: Date | null }>;
-  listCards(query: CardQuery): Promise<{ items: TimelineCard[]; nextCursor?: string }>;
+  listCards(query: CardQuery): Promise<{ items: TimelineCard[]; nextCursor?: string; lastAxisNet?: Date }>;
   listLaunches(query: LaunchListQuery): Promise<{ items: LaunchLookup[]; nextCursor?: string }>;
   findByExternal(system: ExternalIdSystem, value: string, now: Date): Promise<LaunchLookup | null>;
   getLaunchDetail(id: string, now: Date): Promise<LaunchDetail | null>;
@@ -638,8 +641,25 @@ function emptyState(): MemoryState {
   };
 }
 
+function withLaunchLock<T>(locks: Map<string, Promise<void>>, id: string, fn: () => T | Promise<T>): Promise<T> {
+  const prev = locks.get(id) ?? Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  locks.set(id, prev.then(() => gate));
+  return prev.then(async () => {
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  });
+}
+
 export function createMemoryCatalogStore(): MemoryCatalogStore {
   const s = emptyState();
+  const patchLocks = new Map<string, Promise<void>>();
 
   function findLaunch(id: string): StoredLaunch | null {
     const byId = s.launches.get(id);
@@ -683,7 +703,7 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
     const greyed = isGreyedLocal(launch, now);
     const card: TimelineCard = {
       publicId: launch.publicId,
-      net: launch.net.toISOString(),
+      net: axisIso(launch),
       netPrecision: launch.netPrecision,
       name: launch.name,
       vehicleFamily: familyId,
@@ -998,7 +1018,7 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
         if (!maxUpdatedAt || row.updatedAt > maxUpdatedAt) maxUpdatedAt = row.updatedAt;
         const { familyId } = familyOf(row);
         return {
-          net: row.net.toISOString(),
+          net: axisIso(row),
           publicId: row.publicId,
           familyId,
           status: row.status,
@@ -1012,8 +1032,8 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
 
     async listCards(query) {
       let rows = activeLaunches().filter((row) => matchesClassPredicate(row, query.filter));
-      if (query.from) rows = rows.filter((row) => row.net >= query.from!);
-      if (query.to) rows = rows.filter((row) => row.net < query.to!);
+      rows = rows.filter((row) => inAxisWindow(row, query.from, query.to));
+      const lastAxis = rows.length ? rows.slice().sort(compareLaunchOrder)[rows.length - 1] : undefined;
       if (query.cursor) rows = rows.filter((row) => afterCursor(row, query.cursor!));
       rows.sort(compareLaunchOrder);
       const page = rows.slice(0, query.limit + 1);
@@ -1023,13 +1043,13 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
       return {
         items,
         nextCursor: lastRow ? cursorFor(lastRow.net, lastRow.netPrecision, lastRow.publicId) : undefined,
+        lastAxisNet: lastAxis ? new Date(axisIso(lastAxis)) : undefined,
       };
     },
 
     async listLaunches(query) {
       let rows = activeLaunches();
-      if (query.from) rows = rows.filter((row) => row.net >= query.from!);
-      if (query.to) rows = rows.filter((row) => row.net < query.to!);
+      rows = rows.filter((row) => inAxisWindow(row, query.from, query.to));
       if (query.updatedSince) rows = rows.filter((row) => row.updatedAt >= query.updatedSince!);
       if (query.status) rows = rows.filter((row) => row.status === query.status);
       if (query.featured !== undefined) rows = rows.filter((row) => row.featured === query.featured);
@@ -1193,35 +1213,47 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
     async patchLaunch(id, patch, ifMatch, now) {
       const resolved = resolveWrite(id);
       if ("error" in resolved) return resolved;
-      const match = ifMatchOkLocal(ifMatch, resolved.launch.updatedAt);
-      if (match !== "ok") return match === "missing" ? { error: "bad_request" } : { error: "precondition_failed" };
-      const launch = resolved.launch;
-      if (patch.cospar_series !== undefined) launch.cosparSeries = patch.cospar_series;
-      if (patch.class !== undefined) launch.class = patch.class;
-      if (patch.status !== undefined) launch.status = patch.status;
-      if (patch.featured !== undefined) launch.featured = patch.featured;
-      if (patch.net !== undefined) launch.net = new Date(patch.net);
-      if (patch.net_precision !== undefined) launch.netPrecision = patch.net_precision;
-      if (patch.name !== undefined) launch.name = patch.name;
-      if (patch.vehicle_config_id !== undefined) launch.vehicleConfigId = patch.vehicle_config_id;
-      if (patch.vehicle_config_slug) {
-        const resolvedCfg = resolveConfigId(patch);
-        if (resolvedCfg) launch.vehicleConfigId = resolvedCfg;
-      }
-      launch.updatedAt = now;
-      const err = applyChildren(launch, patch, false);
-      if (err) return err;
-      return { ok: true, launch: launchToJson(launch) };
+      return withLaunchLock(patchLocks, resolved.launch.id, () => {
+        const live = resolveWrite(id);
+        if ("error" in live) return live;
+        const claimed = claimIfMatch(live.launch.updatedAt, ifMatch);
+        if (!claimed.ok) return { error: claimed.error };
+        const launch = live.launch;
+        const previous = launch.updatedAt;
+        launch.updatedAt = now;
+        if (patch.cospar_series !== undefined) launch.cosparSeries = patch.cospar_series;
+        if (patch.class !== undefined) launch.class = patch.class;
+        if (patch.status !== undefined) launch.status = patch.status;
+        if (patch.featured !== undefined) launch.featured = patch.featured;
+        if (patch.net !== undefined) launch.net = new Date(patch.net);
+        if (patch.net_precision !== undefined) launch.netPrecision = patch.net_precision;
+        if (patch.name !== undefined) launch.name = patch.name;
+        if (patch.vehicle_config_id !== undefined) launch.vehicleConfigId = patch.vehicle_config_id;
+        if (patch.vehicle_config_slug) {
+          const resolvedCfg = resolveConfigId(patch);
+          if (resolvedCfg) launch.vehicleConfigId = resolvedCfg;
+        }
+        const err = applyChildren(launch, patch, false);
+        if (err) {
+          launch.updatedAt = previous;
+          return err;
+        }
+        return { ok: true as const, launch: launchToJson(launch) };
+      });
     },
 
     async patchVisual(id, draft, ifMatch, now) {
       const resolved = resolveWrite(id);
       if ("error" in resolved) return resolved;
-      const match = ifMatchOkLocal(ifMatch, resolved.launch.updatedAt);
-      if (match !== "ok") return match === "missing" ? { error: "bad_request" } : { error: "precondition_failed" };
-      const binding = applyVisual(resolved.launch.id, draft);
-      resolved.launch.updatedAt = now;
-      return { ok: true, binding: bindingToJson(binding) };
+      return withLaunchLock(patchLocks, resolved.launch.id, () => {
+        const live = resolveWrite(id);
+        if ("error" in live) return live;
+        const claimed = claimIfMatch(live.launch.updatedAt, ifMatch);
+        if (!claimed.ok) return { error: claimed.error };
+        live.launch.updatedAt = now;
+        const binding = applyVisual(live.launch.id, draft);
+        return { ok: true as const, binding: bindingToJson(binding) };
+      });
     },
 
     async putSources(id, items) {
@@ -1265,6 +1297,11 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
       const loser = s.launches.get(loserId);
       if (!survivor || !loser) return { error: "not_found" };
       if (survivor.mergedInto || loser.mergedInto) return { error: "conflict" };
+
+      // Survivor stays current; loser current must drop before reparent (partial unique).
+      for (const row of s.summaries) {
+        if (row.launchId === loser.id) row.isCurrent = false;
+      }
 
       const reparent = <T extends { launchId: string }>(rows: T[]) => {
         for (const row of rows) {
@@ -1324,15 +1361,6 @@ export function createMemoryCatalogStore(): MemoryCatalogStore {
       return { ok: true, detail: detailOf(survivor, now, survivor.publicId) };
     },
   };
-}
-
-function ifMatchOkLocal(ifMatch: string | undefined, updatedAt: Date): "missing" | "mismatch" | "ok" {
-  if (!ifMatch || ifMatch.trim().length === 0) return "missing";
-  const token = ifMatch.trim();
-  if (token === "*") return "ok";
-  const parsed = Date.parse(token);
-  if (Number.isNaN(parsed)) return "mismatch";
-  return parsed === updatedAt.getTime() ? "ok" : "mismatch";
 }
 
 export { DEFAULT_FAMILY_ID };

@@ -76,7 +76,9 @@ async function getTimeline(c: Context, deps: PublicRouteDeps) {
   const body: Record<string, unknown> = {
     items: page.items,
     from: c.req.query("from") ?? (page.items[0] ? isoDateUtc(new Date(page.items[0].net)) : "1957-10-04"),
-    to: c.req.query("to") ?? isoDateUtc(deps.now()),
+    // Echo the last matching axis date when `to` is omitted so follow-until-to
+    // covers greyed future rows instead of stopping at today.
+    to: c.req.query("to") ?? (page.lastAxisNet ? isoDateUtc(page.lastAxisNet) : "1957-10-04"),
   };
   if (page.nextCursor) body.nextCursor = page.nextCursor;
   return c.json(body);

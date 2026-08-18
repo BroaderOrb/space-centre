@@ -216,6 +216,36 @@ describe("GET /v1/timeline cards", () => {
     const over = await requestJson(app, "GET", "/v1/timeline?limit=201");
     assert.equal(over.status, 400);
   });
+
+  it("includes quarter-precision rows by bucket-start and omitted to covers future greyed", async () => {
+    const { catalog, app } = harness();
+    catalog.seedLaunch({
+      publicId: "sc-19620701-q3",
+      net: new Date("1962-08-15T12:00:00.000Z"),
+      netPrecision: "quarter",
+      name: "Q3",
+      familyId: "_generic",
+    });
+    catalog.seedLaunch({
+      publicId: "sc-20270101-future",
+      net: new Date("2027-01-01T00:00:00.000Z"),
+      name: "Future",
+      familyId: "_generic",
+      status: "scheduled",
+    });
+
+    const index = await requestJson(app, "GET", "/v1/timeline/index");
+    const q3 = (index.body.items as Json[]).find((item) => item.publicId === "sc-19620701-q3");
+    assert.equal(q3?.net, "1962-07-01T00:00:00.000Z");
+
+    const july = await requestJson(app, "GET", "/v1/timeline?from=1962-07-01&to=1962-08-01");
+    assert.equal((july.body.items as Json[]).some((item) => item.publicId === "sc-19620701-q3"), true);
+
+    const open = await requestJson(app, "GET", "/v1/timeline?from=1957-01-01");
+    assert.equal(open.status, 200);
+    assert.equal((open.body.items as Json[]).some((item) => item.publicId === "sc-20270101-future"), true);
+    assert.equal(open.body.to, "2027-01-01");
+  });
 });
 
 describe("GET /v1/launches", () => {
@@ -332,6 +362,42 @@ describe("GET /v1/launches/{id} merge redirect + summary/visual", () => {
     assert.equal(visual.body.familyId, "r-7");
     assert.equal((visual.body.family as Json).familyId, "_generic");
   });
+
+  it("clears loser is_current before reparent so one current remains", async () => {
+    const { catalog, keys, app } = harness();
+    const writer = await seedKey(keys, ["launches:write"]);
+    const admin = await seedKey(keys, ["admin"]);
+    const a = await requestJson(app, "POST", "/v1/internal/launches", {
+      headers: { authorization: `Bearer ${writer}` },
+      body: draft({ public_id: "sc-keep", name: "Keep" }),
+    });
+    const b = await requestJson(app, "POST", "/v1/internal/launches", {
+      headers: { authorization: `Bearer ${writer}` },
+      body: draft({ public_id: "sc-drop", name: "Drop", net: "1958-01-01T00:00:00.000Z" }),
+    });
+    const sa = await requestJson(app, "PUT", `/v1/internal/launches/${a.body.id}/summary`, {
+      headers: { authorization: `Bearer ${writer}` },
+      body: { body: "Survivor card.", created_by: "human", is_current: true },
+    });
+    const sb = await requestJson(app, "PUT", `/v1/internal/launches/${b.body.id}/summary`, {
+      headers: { authorization: `Bearer ${writer}` },
+      body: { body: "Loser card.", created_by: "human", is_current: true },
+    });
+    assert.equal(sa.body.is_current, true);
+    assert.equal(sb.body.is_current, true);
+
+    const merged = await requestJson(app, "POST", "/v1/internal/launches/merge", {
+      headers: { authorization: `Bearer ${admin}` },
+      body: { survivorId: a.body.id, loserId: b.body.id },
+    });
+    assert.equal(merged.status, 200, JSON.stringify(merged.body));
+
+    const summary = await requestJson(app, "GET", "/v1/launches/sc-keep/summary");
+    assert.equal(summary.status, 200);
+    assert.equal((summary.body.summary as Json | null)?.body, "Survivor card.");
+    assert.equal((summary.body.summary as Json | null)?.is_current, true);
+    assert.equal((summary.body.summary as Json | null)?.id, sa.body.id);
+  });
 });
 
 describe("internal write + If-Match + sources", () => {
@@ -404,6 +470,27 @@ describe("internal write + If-Match + sources", () => {
     });
     assert.equal((again.body.items as Json[]).length, 1);
     assert.equal((again.body.items as Json[])[0]?.title, "Report v2");
+  });
+
+  it("If-Match is CAS: one of two concurrent same-token patches 409s", async () => {
+    const { catalog } = harness();
+    const seeded = catalog.seedLaunch({
+      publicId: "sc-cas",
+      net: new Date("1957-10-04T19:28:34.000Z"),
+      name: "CAS",
+      updatedAt: new Date("2026-08-18T00:00:00.000Z"),
+    });
+    const token = seeded.updatedAt.toISOString();
+    const [first, second] = await Promise.all([
+      catalog.patchLaunch(seeded.id, { name: "A" }, token, new Date("2026-08-18T00:00:01.000Z")),
+      catalog.patchLaunch(seeded.id, { name: "B" }, token, new Date("2026-08-18T00:00:02.000Z")),
+    ]);
+    const outcomes = [first, second].map((r) => ("ok" in r ? "ok" : r.error));
+    assert.equal(outcomes.filter((o) => o === "ok").length, 1);
+    assert.equal(outcomes.filter((o) => o === "precondition_failed").length, 1);
+    const winner = "ok" in first ? first.launch : "ok" in second ? second.launch : null;
+    assert.ok(winner);
+    assert.notEqual(winner.updated_at, token);
   });
 });
 
@@ -496,6 +583,48 @@ describe("idempotency and usage events", () => {
     assert.equal(pruned.status, 200);
     assert.equal(typeof pruned.body.usageEventsDeleted, "number");
     assert.equal(typeof pruned.body.idempotencyKeysDeleted, "number");
+  });
+
+  it("expired Idempotency-Key is refreshable rather than stuck", async () => {
+    const catalog = createMemoryCatalogStore();
+    const keys = createMemoryKeyStore();
+    const writer = await seedKey(keys, ["launches:write"]);
+    const hashed = hashApiKey(PEPPER, writer);
+    const row = await keys.findByHash(hashed);
+    assert.ok(row);
+    const idempotency = createMemoryIdempotencyStore([
+      {
+        key: "agent-old",
+        apiKeyId: row.id,
+        method: "POST",
+        path: "/v1/internal/launches",
+        status: 200,
+        responseBody: { public_id: "stale", name: "Stale" },
+        createdAt: new Date("2020-01-01T00:00:00.000Z"),
+        expiresAt: new Date("2020-01-02T00:00:00.000Z"),
+      },
+    ]);
+    const app = createFullApp(spec, {
+      pepper: PEPPER,
+      keyStore: keys,
+      catalogStore: catalog,
+      idempotencyStore: idempotency,
+      now: () => NOW,
+    });
+    const res = await requestJson(app, "POST", "/v1/internal/launches", {
+      headers: {
+        authorization: `Bearer ${writer}`,
+        "idempotency-key": "agent-old",
+      },
+      body: draft({ public_id: "sc-fresh", name: "Fresh" }),
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.public_id, "sc-fresh");
+    assert.equal(res.body.name, "Fresh");
+    const stored = await idempotency.find("agent-old", row.id);
+    assert.ok(stored);
+    assert.ok(stored.expiresAt > NOW);
+    assert.equal((stored.responseBody as Json).public_id, "sc-fresh");
   });
 });
 

@@ -19,13 +19,15 @@ import {
 } from "./db/schema.js";
 import {
   afterCursor,
+  axisIso,
   compareLaunchOrder,
   cursorFor,
   familyFrom,
-  ifMatchOk,
+  inAxisWindow,
   isGreyed,
   lodAssetId,
   matchesClassPredicate,
+  parseIfMatch,
   summaryFlags,
   type ExternalIdSystem,
 } from "./launch-logic.js";
@@ -52,8 +54,27 @@ import {
   type VisualDraft,
 } from "./catalog-store.js";
 
+type DbHandle = ReturnType<typeof getDb>;
+
 function unavailable(): CatalogError {
   return { error: "bad_request", message: "catalog_unavailable" };
+}
+
+class CatalogTxError extends Error {
+  constructor(readonly err: CatalogError) {
+    super(err.error);
+    this.name = "CatalogTxError";
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  let current: unknown = err;
+  for (let i = 0; i < 4 && current && typeof current === "object"; i += 1) {
+    const code = (current as { code?: unknown }).code;
+    if (code === "23505") return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
 }
 
 function asLaunch(row: typeof launches.$inferSelect): StoredLaunch {
@@ -91,7 +112,7 @@ function cardFromJoin(row: JoinRow, now: Date): TimelineCard {
   const greyed = isGreyed(row.launch.status, row.launch.net, now);
   const card: TimelineCard = {
     publicId: row.launch.publicId,
-    net: row.launch.net.toISOString(),
+    net: axisIso(asLaunch(row.launch)),
     netPrecision: row.launch.netPrecision,
     name: row.launch.name,
     vehicleFamily: familyId,
@@ -249,12 +270,11 @@ export function createDrizzleCatalogStore(): CatalogStore {
   }
 
   async function applyExternalIds(
+    db: DbHandle,
     launchId: string,
     items: NonNullable<LaunchDraft["external_ids"]>,
     replace: boolean,
   ): Promise<CatalogError | null> {
-    const db = dbOrNull();
-    if (!db) return unavailable();
     if (replace) {
       await db.delete(externalIds).where(eq(externalIds.launchId, launchId));
     }
@@ -276,9 +296,11 @@ export function createDrizzleCatalogStore(): CatalogStore {
     return null;
   }
 
-  async function applyStages(launch: typeof launches.$inferSelect, items: NonNullable<LaunchDraft["stages"]>) {
-    const db = dbOrNull();
-    if (!db) return;
+  async function applyStages(
+    db: DbHandle,
+    launch: typeof launches.$inferSelect,
+    items: NonNullable<LaunchDraft["stages"]>,
+  ) {
     await db.delete(launchStages).where(eq(launchStages.launchId, launch.id));
     for (const item of items) {
       let templateId = item.stage_template_id ?? null;
@@ -304,9 +326,11 @@ export function createDrizzleCatalogStore(): CatalogStore {
     }
   }
 
-  async function applyPayloads(launchId: string, items: NonNullable<LaunchDraft["payload_groups"]>) {
-    const db = dbOrNull();
-    if (!db) return;
+  async function applyPayloads(
+    db: DbHandle,
+    launchId: string,
+    items: NonNullable<LaunchDraft["payload_groups"]>,
+  ) {
     await db.delete(payloadGroups).where(eq(payloadGroups.launchId, launchId));
     for (const item of items) {
       await db.insert(payloadGroups).values({
@@ -323,9 +347,11 @@ export function createDrizzleCatalogStore(): CatalogStore {
     }
   }
 
-  async function applyRecoveries(launch: typeof launches.$inferSelect, items: NonNullable<LaunchDraft["booster_recoveries"]>) {
-    const db = dbOrNull();
-    if (!db) return;
+  async function applyRecoveries(
+    db: DbHandle,
+    launch: typeof launches.$inferSelect,
+    items: NonNullable<LaunchDraft["booster_recoveries"]>,
+  ) {
     await db.delete(boosterRecoveries).where(eq(boosterRecoveries.launchId, launch.id));
     const stages = await db.select().from(launchStages).where(eq(launchStages.launchId, launch.id));
     for (const item of items) {
@@ -355,9 +381,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
     }
   }
 
-  async function applySources(launchId: string, items: SourceDraft[], replace: boolean) {
-    const db = dbOrNull();
-    if (!db) return;
+  async function applySources(db: DbHandle, launchId: string, items: SourceDraft[], replace: boolean) {
     if (replace) {
       await db.delete(sources).where(eq(sources.launchId, launchId));
     }
@@ -390,9 +414,12 @@ export function createDrizzleCatalogStore(): CatalogStore {
     }
   }
 
-  async function applySummary(launch: typeof launches.$inferSelect, draft: SummaryDraft, now: Date) {
-    const db = dbOrNull();
-    if (!db) throw new Error("catalog_unavailable");
+  async function applySummary(
+    db: DbHandle,
+    launch: typeof launches.$inferSelect,
+    draft: SummaryDraft,
+    now: Date,
+  ) {
     const flags = summaryFlags(launch.status, draft);
     if (flags.isCurrent) {
       await db
@@ -421,9 +448,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
     return row;
   }
 
-  async function applyVisual(launchId: string, draft: VisualDraft) {
-    const db = dbOrNull();
-    if (!db) throw new Error("catalog_unavailable");
+  async function applyVisual(db: DbHandle, launchId: string, draft: VisualDraft) {
     const values = {
       launchId,
       familyId: draft.family_id,
@@ -451,23 +476,24 @@ export function createDrizzleCatalogStore(): CatalogStore {
   }
 
   async function applyChildren(
+    db: DbHandle,
     launch: typeof launches.$inferSelect,
     draft: LaunchDraft | LaunchPatch,
     overwrite: boolean,
   ): Promise<CatalogError | null> {
     if (draft.external_ids) {
-      const err = await applyExternalIds(launch.id, draft.external_ids, overwrite);
+      const err = await applyExternalIds(db, launch.id, draft.external_ids, overwrite);
       if (err) return err;
     }
-    if (draft.stages) await applyStages(launch, draft.stages);
-    if (draft.payload_groups) await applyPayloads(launch.id, draft.payload_groups);
-    if (draft.booster_recoveries) await applyRecoveries(launch, draft.booster_recoveries);
-    if (draft.sources) await applySources(launch.id, draft.sources, overwrite);
-    if (draft.summary) await applySummary(launch, draft.summary, launch.updatedAt);
+    if (draft.stages) await applyStages(db, launch, draft.stages);
+    if (draft.payload_groups) await applyPayloads(db, launch.id, draft.payload_groups);
+    if (draft.booster_recoveries) await applyRecoveries(db, launch, draft.booster_recoveries);
+    if (draft.sources) await applySources(db, launch.id, draft.sources, overwrite);
+    if (draft.summary) await applySummary(db, launch, draft.summary, launch.updatedAt);
     if (draft.visual) {
-      await applyVisual(launch.id, draft.visual);
+      await applyVisual(db, launch.id, draft.visual);
     } else if (draft.vehicle_family_id) {
-      await applyVisual(launch.id, {
+      await applyVisual(db, launch.id, {
         family_id: draft.vehicle_family_id,
         config_id: draft.vehicle_config_slug ?? draft.vehicle_family_id,
       });
@@ -485,7 +511,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
       const items = rows.map((row) => {
         if (!maxUpdatedAt || row.launch.updatedAt > maxUpdatedAt) maxUpdatedAt = row.launch.updatedAt;
         return {
-          net: row.launch.net.toISOString(),
+          net: axisIso(asLaunch(row.launch)),
           publicId: row.launch.publicId,
           familyId: familyOfJoin(row).familyId,
           status: row.launch.status,
@@ -498,12 +524,14 @@ export function createDrizzleCatalogStore(): CatalogStore {
     },
 
     async listCards(query) {
-      const rows = (await loadJoin(isNull(launches.mergedInto)))
+      const windowed = (await loadJoin(isNull(launches.mergedInto)))
         .filter((row) => matchesClassPredicate(row.launch, query.filter))
-        .filter((row) => !query.from || row.launch.net >= query.from)
-        .filter((row) => !query.to || row.launch.net < query.to)
-        .filter((row) => !query.cursor || afterCursor(asLaunch(row.launch), query.cursor));
-      rows.sort((a, b) => compareLaunchOrder(asLaunch(a.launch), asLaunch(b.launch)));
+        .filter((row) => inAxisWindow(asLaunch(row.launch), query.from, query.to));
+      windowed.sort((a, b) => compareLaunchOrder(asLaunch(a.launch), asLaunch(b.launch)));
+      const lastAxis = windowed[windowed.length - 1];
+      const rows = query.cursor
+        ? windowed.filter((row) => afterCursor(asLaunch(row.launch), query.cursor!))
+        : windowed;
       const extra = rows.length > query.limit;
       const page = extra ? rows.slice(0, query.limit) : rows;
       const last = extra ? page[page.length - 1] : undefined;
@@ -512,6 +540,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
         nextCursor: last
           ? cursorFor(last.launch.net, last.launch.netPrecision, last.launch.publicId)
           : undefined,
+        lastAxisNet: lastAxis ? new Date(axisIso(asLaunch(lastAxis.launch))) : undefined,
       };
     },
 
@@ -519,8 +548,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
       const db = dbOrNull();
       if (!db) return { items: [] };
       const rows = (await loadJoin(isNull(launches.mergedInto)))
-        .filter((row) => !query.from || row.launch.net >= query.from)
-        .filter((row) => !query.to || row.launch.net < query.to)
+        .filter((row) => inAxisWindow(asLaunch(row.launch), query.from, query.to))
         .filter((row) => !query.updatedSince || row.launch.updatedAt >= query.updatedSince)
         .filter((row) => !query.status || row.launch.status === query.status)
         .filter((row) => query.featured === undefined || row.launch.featured === query.featured)
@@ -804,7 +832,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
         row = updated[0] ?? row;
       }
       if (!row) return unavailable();
-      const err = await applyChildren(row, draft, opts.overwrite);
+      const err = await applyChildren(db, row, draft, opts.overwrite);
       if (err) return err;
       return { ok: true, launch: launchToJson(asLaunch(row)) };
     },
@@ -814,31 +842,49 @@ export function createDrizzleCatalogStore(): CatalogStore {
       if (!db) return unavailable();
       const resolved = await resolveWrite(id);
       if ("error" in resolved) return resolved;
-      const match = ifMatchOk(ifMatch, resolved.launch.updatedAt);
-      if (match !== "ok") return match === "missing" ? { error: "bad_request" } : { error: "precondition_failed" };
+      const token = parseIfMatch(ifMatch);
+      if (token.kind === "missing") return { error: "bad_request" };
+      if (token.kind === "invalid") return { error: "precondition_failed" };
       const configId =
         patch.vehicle_config_id !== undefined
           ? patch.vehicle_config_id
           : await resolveConfigId(patch);
-      const [row] = await db
-        .update(launches)
-        .set({
-          cosparSeries: patch.cospar_series !== undefined ? patch.cospar_series : resolved.launch.cosparSeries,
-          class: patch.class ?? resolved.launch.class,
-          status: patch.status ?? resolved.launch.status,
-          featured: patch.featured ?? resolved.launch.featured,
-          net: patch.net ? new Date(patch.net) : resolved.launch.net,
-          netPrecision: patch.net_precision ?? resolved.launch.netPrecision,
-          name: patch.name ?? resolved.launch.name,
-          vehicleConfigId: configId !== null && configId !== undefined ? configId : resolved.launch.vehicleConfigId,
-          updatedAt: now,
-        })
-        .where(eq(launches.id, resolved.launch.id))
-        .returning();
-      if (!row) return { error: "not_found" };
-      const err = await applyChildren(row, patch, false);
-      if (err) return err;
-      return { ok: true, launch: launchToJson(asLaunch(row)) };
+      const casWhere =
+        token.kind === "star"
+          ? eq(launches.id, resolved.launch.id)
+          : and(eq(launches.id, resolved.launch.id), eq(launches.updatedAt, token.at));
+      try {
+        const row = await db.transaction(async (tx) => {
+          const [updated] = await tx
+            .update(launches)
+            .set({
+              cosparSeries: patch.cospar_series !== undefined ? patch.cospar_series : resolved.launch.cosparSeries,
+              class: patch.class ?? resolved.launch.class,
+              status: patch.status ?? resolved.launch.status,
+              featured: patch.featured ?? resolved.launch.featured,
+              net: patch.net ? new Date(patch.net) : resolved.launch.net,
+              netPrecision: patch.net_precision ?? resolved.launch.netPrecision,
+              name: patch.name ?? resolved.launch.name,
+              vehicleConfigId: configId !== null && configId !== undefined ? configId : resolved.launch.vehicleConfigId,
+              updatedAt: now,
+            })
+            .where(casWhere)
+            .returning();
+          if (!updated) {
+            const still = await tx.select().from(launches).where(eq(launches.id, resolved.launch.id)).limit(1);
+            if (!still[0]) throw new CatalogTxError({ error: "not_found" });
+            if (still[0].mergedInto) throw new CatalogTxError({ error: "conflict" });
+            throw new CatalogTxError({ error: "precondition_failed" });
+          }
+          const err = await applyChildren(tx as unknown as DbHandle, updated, patch, false);
+          if (err) throw new CatalogTxError(err);
+          return updated;
+        });
+        return { ok: true, launch: launchToJson(asLaunch(row)) };
+      } catch (err) {
+        if (err instanceof CatalogTxError) return err.err;
+        throw err;
+      }
     },
 
     async patchVisual(id, draft, ifMatch, now) {
@@ -846,21 +892,43 @@ export function createDrizzleCatalogStore(): CatalogStore {
       if (!db) return unavailable();
       const resolved = await resolveWrite(id);
       if ("error" in resolved) return resolved;
-      const match = ifMatchOk(ifMatch, resolved.launch.updatedAt);
-      if (match !== "ok") return match === "missing" ? { error: "bad_request" } : { error: "precondition_failed" };
-      const row = await applyVisual(resolved.launch.id, draft);
-      await db.update(launches).set({ updatedAt: now }).where(eq(launches.id, resolved.launch.id));
-      return {
-        ok: true,
-        binding: bindingToJson({
-          launchId: row.launchId,
-          familyId: row.familyId,
-          configId: row.configId,
-          assetOverride: row.assetOverride,
-          omittedBeats: row.omittedBeats ?? [],
-          extraBeats: row.extraBeats ?? [],
-        }),
-      };
+      const token = parseIfMatch(ifMatch);
+      if (token.kind === "missing") return { error: "bad_request" };
+      if (token.kind === "invalid") return { error: "precondition_failed" };
+      const casWhere =
+        token.kind === "star"
+          ? eq(launches.id, resolved.launch.id)
+          : and(eq(launches.id, resolved.launch.id), eq(launches.updatedAt, token.at));
+      try {
+        const row = await db.transaction(async (tx) => {
+          const [updated] = await tx
+            .update(launches)
+            .set({ updatedAt: now })
+            .where(casWhere)
+            .returning();
+          if (!updated) {
+            const still = await tx.select().from(launches).where(eq(launches.id, resolved.launch.id)).limit(1);
+            if (!still[0]) throw new CatalogTxError({ error: "not_found" });
+            if (still[0].mergedInto) throw new CatalogTxError({ error: "conflict" });
+            throw new CatalogTxError({ error: "precondition_failed" });
+          }
+          return applyVisual(tx as unknown as DbHandle, resolved.launch.id, draft);
+        });
+        return {
+          ok: true,
+          binding: bindingToJson({
+            launchId: row.launchId,
+            familyId: row.familyId,
+            configId: row.configId,
+            assetOverride: row.assetOverride,
+            omittedBeats: row.omittedBeats ?? [],
+            extraBeats: row.extraBeats ?? [],
+          }),
+        };
+      } catch (err) {
+        if (err instanceof CatalogTxError) return err.err;
+        throw err;
+      }
     },
 
     async putSources(id, items) {
@@ -868,7 +936,7 @@ export function createDrizzleCatalogStore(): CatalogStore {
       if (!db) return unavailable();
       const resolved = await resolveWrite(id);
       if ("error" in resolved) return resolved;
-      await applySources(resolved.launch.id, items, false);
+      await applySources(db, resolved.launch.id, items, false);
       const rows = await db.select().from(sources).where(eq(sources.launchId, resolved.launch.id));
       return {
         ok: true,
@@ -890,9 +958,11 @@ export function createDrizzleCatalogStore(): CatalogStore {
     },
 
     async putSummary(id, draft, now) {
+      const db = dbOrNull();
+      if (!db) return unavailable();
       const resolved = await resolveWrite(id);
       if ("error" in resolved) return resolved;
-      const row = await applySummary(resolved.launch, draft, now);
+      const row = await applySummary(db, resolved.launch, draft, now);
       return {
         ok: true,
         summary: summaryToJson({
@@ -956,73 +1026,87 @@ export function createDrizzleCatalogStore(): CatalogStore {
       const db = dbOrNull();
       if (!db) return unavailable();
       if (survivorId === loserId) return { error: "bad_request", message: "survivor and loser must differ" };
-      const survivor = (await db.select().from(launches).where(eq(launches.id, survivorId)).limit(1))[0];
-      const loser = (await db.select().from(launches).where(eq(launches.id, loserId)).limit(1))[0];
-      if (!survivor || !loser) return { error: "not_found" };
-      if (survivor.mergedInto || loser.mergedInto) return { error: "conflict" };
+      try {
+        const updated = await db.transaction(async (tx) => {
+          const survivor = (await tx.select().from(launches).where(eq(launches.id, survivorId)).limit(1))[0];
+          const loser = (await tx.select().from(launches).where(eq(launches.id, loserId)).limit(1))[0];
+          if (!survivor || !loser) throw new CatalogTxError({ error: "not_found" });
+          if (survivor.mergedInto || loser.mergedInto) throw new CatalogTxError({ error: "conflict" });
 
-      await db.update(launchStages).set({ launchId: survivor.id }).where(eq(launchStages.launchId, loser.id));
-      await db.update(payloadGroups).set({ launchId: survivor.id }).where(eq(payloadGroups.launchId, loser.id));
-      await db.update(boosterRecoveries).set({ launchId: survivor.id }).where(eq(boosterRecoveries.launchId, loser.id));
-      await db.update(sources).set({ launchId: survivor.id }).where(eq(sources.launchId, loser.id));
-      await db.update(summaries).set({ launchId: survivor.id }).where(eq(summaries.launchId, loser.id));
-      await db
-        .update(promptInvocations)
-        .set({ launchId: survivor.id })
-        .where(eq(promptInvocations.launchId, loser.id));
+          await tx
+            .update(summaries)
+            .set({ isCurrent: false })
+            .where(and(eq(summaries.launchId, loser.id), eq(summaries.isCurrent, true)));
 
-      const survivorBind = (
-        await db.select().from(launchVisualBindings).where(eq(launchVisualBindings.launchId, survivor.id)).limit(1)
-      )[0];
-      if (survivorBind) {
-        await db.delete(launchVisualBindings).where(eq(launchVisualBindings.launchId, loser.id));
-      } else {
-        await db
-          .update(launchVisualBindings)
-          .set({ launchId: survivor.id })
-          .where(eq(launchVisualBindings.launchId, loser.id));
+          await tx.update(launchStages).set({ launchId: survivor.id }).where(eq(launchStages.launchId, loser.id));
+          await tx.update(payloadGroups).set({ launchId: survivor.id }).where(eq(payloadGroups.launchId, loser.id));
+          await tx.update(boosterRecoveries).set({ launchId: survivor.id }).where(eq(boosterRecoveries.launchId, loser.id));
+          await tx.update(sources).set({ launchId: survivor.id }).where(eq(sources.launchId, loser.id));
+          await tx.update(summaries).set({ launchId: survivor.id }).where(eq(summaries.launchId, loser.id));
+          await tx
+            .update(promptInvocations)
+            .set({ launchId: survivor.id })
+            .where(eq(promptInvocations.launchId, loser.id));
+
+          const survivorBind = (
+            await tx.select().from(launchVisualBindings).where(eq(launchVisualBindings.launchId, survivor.id)).limit(1)
+          )[0];
+          if (survivorBind) {
+            await tx.delete(launchVisualBindings).where(eq(launchVisualBindings.launchId, loser.id));
+          } else {
+            await tx
+              .update(launchVisualBindings)
+              .set({ launchId: survivor.id })
+              .where(eq(launchVisualBindings.launchId, loser.id));
+          }
+
+          const survivorExt = await tx.select().from(externalIds).where(eq(externalIds.launchId, survivor.id));
+          const keep = new Set(survivorExt.map((e) => `${e.system}:${e.value}`));
+          const loserExt = await tx.select().from(externalIds).where(eq(externalIds.launchId, loser.id));
+          for (const eid of loserExt) {
+            if (keep.has(`${eid.system}:${eid.value}`)) {
+              await tx.delete(externalIds).where(eq(externalIds.id, eid.id));
+            } else {
+              await tx.update(externalIds).set({ launchId: survivor.id }).where(eq(externalIds.id, eid.id));
+            }
+          }
+
+          await tx.update(launches).set({ mergedInto: survivor.id }).where(eq(launches.id, loser.id));
+          const [bumped] = await tx
+            .update(launches)
+            .set({ updatedAt: now })
+            .where(eq(launches.id, survivor.id))
+            .returning();
+          await tx.insert(launchMerges).values({
+            id: randomUUID(),
+            loserId: loser.id,
+            survivorId: survivor.id,
+            loserPublicId: loser.publicId,
+            mergedAt: now,
+            note,
+          });
+          await tx.insert(summaries).values({
+            id: randomUUID(),
+            launchId: survivor.id,
+            body: `Merged ${loser.publicId} into ${survivor.publicId}.`,
+            bodyLong: note,
+            promptTag: "human",
+            model: null,
+            promptHash: null,
+            inputHash: null,
+            createdAt: now,
+            createdBy: "human",
+            needsReview: false,
+            isCurrent: false,
+          });
+          return bumped ?? survivor;
+        });
+        return { ok: true, detail: await detailOf(updated, now, updated.publicId) };
+      } catch (err) {
+        if (err instanceof CatalogTxError) return err.err;
+        if (isUniqueViolation(err)) return { error: "conflict" };
+        throw err;
       }
-
-      const survivorExt = await db.select().from(externalIds).where(eq(externalIds.launchId, survivor.id));
-      const keep = new Set(survivorExt.map((e) => `${e.system}:${e.value}`));
-      const loserExt = await db.select().from(externalIds).where(eq(externalIds.launchId, loser.id));
-      for (const eid of loserExt) {
-        if (keep.has(`${eid.system}:${eid.value}`)) {
-          await db.delete(externalIds).where(eq(externalIds.id, eid.id));
-        } else {
-          await db.update(externalIds).set({ launchId: survivor.id }).where(eq(externalIds.id, eid.id));
-        }
-      }
-
-      await db.update(launches).set({ mergedInto: survivor.id }).where(eq(launches.id, loser.id));
-      const [updated] = await db
-        .update(launches)
-        .set({ updatedAt: now })
-        .where(eq(launches.id, survivor.id))
-        .returning();
-      await db.insert(launchMerges).values({
-        id: randomUUID(),
-        loserId: loser.id,
-        survivorId: survivor.id,
-        loserPublicId: loser.publicId,
-        mergedAt: now,
-        note,
-      });
-      await db.insert(summaries).values({
-        id: randomUUID(),
-        launchId: survivor.id,
-        body: `Merged ${loser.publicId} into ${survivor.publicId}.`,
-        bodyLong: note,
-        promptTag: "human",
-        model: null,
-        promptHash: null,
-        inputHash: null,
-        createdAt: now,
-        createdBy: "human",
-        needsReview: false,
-        isCurrent: false,
-      });
-      return { ok: true, detail: await detailOf(updated ?? survivor, now, (updated ?? survivor).publicId) };
     },
   };
 }

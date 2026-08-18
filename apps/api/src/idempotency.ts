@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { getDatabaseUrl, getDb } from "./db/client.js";
 import { idempotencyKeys } from "./db/schema.js";
 import type { ApiKeyRow } from "./key-store.js";
@@ -87,7 +87,20 @@ export function createDrizzleIdempotencyStore(): IdempotencyStore {
           createdAt: record.createdAt,
           expiresAt: record.expiresAt,
         })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: idempotencyKeys.key,
+          set: {
+            apiKeyId: record.apiKeyId,
+            method: record.method,
+            path: record.path,
+            status: record.status,
+            responseBody: record.responseBody as Record<string, unknown>,
+            createdAt: record.createdAt,
+            expiresAt: record.expiresAt,
+          },
+          // Refresh only after TTL. Live rows with a different method/path stay put (409).
+          setWhere: sql`${idempotencyKeys.expiresAt} <= ${record.createdAt}`,
+        });
     },
     async pruneExpired(now) {
       if (!getDatabaseUrl()) return 0;

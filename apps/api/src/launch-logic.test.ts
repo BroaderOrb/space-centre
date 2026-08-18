@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  axisIso,
   bucketStart,
   cursorFor,
   decodeCursor,
   encodeCursor,
+  idempotencyShouldRefresh,
+  inAxisWindow,
   isGreyed,
   matchesClassPredicate,
   parseClassFilter,
@@ -73,6 +76,25 @@ describe("opaque cursor", () => {
     assert.equal(bucketStart(net, "year").toISOString(), "1962-01-01T00:00:00.000Z");
     assert.equal(bucketStart(net, "month").toISOString(), "1962-08-01T00:00:00.000Z");
     assert.equal(bucketStart(net, "day").toISOString(), "1962-08-15T00:00:00.000Z");
+  });
+});
+
+describe("axis window vs raw NET", () => {
+  it("filters and emits bucket-start so quarter rows sit in the axis slot", () => {
+    const row = { net: new Date("1962-08-15T12:00:00.000Z"), netPrecision: "quarter" as const };
+    assert.equal(axisIso(row), "1962-07-01T00:00:00.000Z");
+    assert.equal(inAxisWindow(row, new Date("1962-07-01T00:00:00.000Z"), new Date("1962-10-01T00:00:00.000Z")), true);
+    // Raw NET is in August; a July window would miss it if we filtered stored net.
+    assert.equal(inAxisWindow(row, new Date("1962-07-01T00:00:00.000Z"), new Date("1962-08-01T00:00:00.000Z")), true);
+    assert.equal(row.net >= new Date("1962-07-01T00:00:00.000Z") && row.net < new Date("1962-08-01T00:00:00.000Z"), false);
+  });
+});
+
+describe("idempotency refresh", () => {
+  it("allows overwrite only after expiry", () => {
+    const now = new Date("2026-08-18T00:00:00.000Z");
+    assert.equal(idempotencyShouldRefresh(new Date("2026-08-17T00:00:00.000Z"), now), true);
+    assert.equal(idempotencyShouldRefresh(new Date("2026-08-19T00:00:00.000Z"), now), false);
   });
 });
 

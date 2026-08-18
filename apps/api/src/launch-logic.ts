@@ -305,13 +305,67 @@ export function isoDateUtc(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function ifMatchOk(ifMatch: string | undefined, updatedAt: Date): "missing" | "mismatch" | "ok" {
-  if (!ifMatch || ifMatch.trim().length === 0) return "missing";
+export type IfMatchToken =
+  | { kind: "missing" }
+  | { kind: "star" }
+  | { kind: "instant"; at: Date }
+  | { kind: "invalid" };
+
+export function parseIfMatch(ifMatch: string | undefined): IfMatchToken {
+  if (!ifMatch || ifMatch.trim().length === 0) return { kind: "missing" };
   const token = ifMatch.trim();
-  if (token === "*") return "ok";
+  if (token === "*") return { kind: "star" };
   const parsed = Date.parse(token);
-  if (Number.isNaN(parsed)) return "mismatch";
-  return parsed === updatedAt.getTime() ? "ok" : "mismatch";
+  if (Number.isNaN(parsed)) return { kind: "invalid" };
+  return { kind: "instant", at: new Date(parsed) };
+}
+
+/** Version check only. Caller must apply the bump in the same critical section / UPDATE. */
+export function claimIfMatch(
+  current: Date,
+  ifMatch: string | undefined,
+): { ok: true; token: Exclude<IfMatchToken, { kind: "missing" } | { kind: "invalid" }> } | {
+  ok: false;
+  error: "bad_request" | "precondition_failed";
+} {
+  const token = parseIfMatch(ifMatch);
+  if (token.kind === "missing") return { ok: false, error: "bad_request" };
+  if (token.kind === "invalid") return { ok: false, error: "precondition_failed" };
+  if (token.kind === "instant" && token.at.getTime() !== current.getTime()) {
+    return { ok: false, error: "precondition_failed" };
+  }
+  return { ok: true, token };
+}
+
+export function ifMatchOk(ifMatch: string | undefined, updatedAt: Date): "missing" | "mismatch" | "ok" {
+  const claimed = claimIfMatch(updatedAt, ifMatch);
+  if (claimed.ok) return "ok";
+  return claimed.error === "bad_request" ? "missing" : "mismatch";
+}
+
+/** Layout/cursor axis. Index, cards, and from/to use this — not the raw stored NET. */
+export function axisNet(net: Date, precision: NetPrecision): Date {
+  return bucketStart(net, precision);
+}
+
+export function axisIso(row: { net: Date; netPrecision: NetPrecision }): string {
+  return axisNet(row.net, row.netPrecision).toISOString();
+}
+
+export function inAxisWindow(
+  row: { net: Date; netPrecision: NetPrecision },
+  from?: Date,
+  to?: Date,
+): boolean {
+  const axis = axisNet(row.net, row.netPrecision);
+  if (from && axis < from) return false;
+  if (to && !(axis < to)) return false;
+  return true;
+}
+
+/** Expired 24h rows may be overwritten; live rows are replayed instead. */
+export function idempotencyShouldRefresh(expiresAt: Date, now: Date): boolean {
+  return expiresAt.getTime() <= now.getTime();
 }
 
 export type SummaryFlags = {
