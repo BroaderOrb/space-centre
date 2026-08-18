@@ -28,5 +28,9 @@ admin-key:
 # API :8080 + Vite land on Tracks B / D. Postgres is enough for Timeline on fixtures.
 dev: postgres
 
+# Fixture-mode site shell. No API required. Proxies /v1 /assets /openapi.json → :8080.
+web:
+    pnpm --filter @space-centre/web dev
+
 agent-once:
     @echo "agent-once: python -m agent (PR-E01+)"
