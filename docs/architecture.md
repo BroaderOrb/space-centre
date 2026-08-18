@@ -1299,7 +1299,7 @@ Authn/z is bearer keys as specified. There is no session cookie for the website.
 In-API env, not a SaaS flag product:
 
 - `PUBLIC_READ_ENABLED=true`
-- `AGENT_WRITES_ENABLED=false` until the first dry-run on prod is reviewed
+- `AGENT_WRITES_ENABLED=false` until the first dry-run on prod is reviewed. Committed `fly.toml` stays `false`; E05 enables via Fly secret (`docs/agent-writes.md`).
 - `TIMELINE_DATA_SOURCE=fixtures|api` in `apps/web` (fixtures = synthetic, then historical)
 
 ### Stages
@@ -1310,7 +1310,7 @@ In-API env, not a SaaS flag product:
 4. **Researcher** fills a Neon **branch API** via POST (and `:batch` on the branch). Not promoted to prod.
 5. **F02 promote** researched catalog onto empty-or-seeded **prod** via `:batch` + `fly proxy 8081:8081`. `AGENT_WRITES_ENABLED` is still `false`.
 6. **Agent dry-run** on Fly with `AGENT_WRITES_ENABLED=false` (logs intended writes).
-7. **E05 Agent live** (`AGENT_WRITES_ENABLED=true`), incremental only. Flip web to `TIMELINE_DATA_SOURCE=api`.
+7. **E05 Agent live** — human `fly secrets set AGENT_WRITES_ENABLED=true` on API then Agent (`docs/agent-writes.md`). Do not commit `true` in `fly.toml`. Incremental only. Flip web to `TIMELINE_DATA_SOURCE=api`.
 8. **Public API docs** linked from the site. Live keys issued by hand (`admin`).
 
 Any later re-promote: stop the scheduled Machine, set `AGENT_WRITES_ENABLED=false`, run `:batch`, then re-enable. Do not `:batch` over a live Agent.
@@ -1573,7 +1573,7 @@ Independently reviewable PRs. After **Week 0**, tracks A–D run in parallel wit
 - **Description:** Agent image and `fly.toml` land without waiting on the API skeleton. `AGENT_WRITES_ENABLED` starts false. `daily` bucket, no fake 06:00.
 
 **PR-E05 — Enable writes + prune + telemetry**  
-- **Files:** flag default true in prod, run records via API, alert notes in `docs/`.  
+- **Files:** `docs/agent-writes.md` (enable after F02 only), `apps/agent` notes. `fly.toml` stays `false` until a human secret. Run records via API; prune on success; 36 h no-success alert.  
 - **Depends on:** PR-E04, PR-B07, **PR-F02**. Late integrate.  
 - **Description:** First live daily run **after** catalog promote. Rollback is the flag or stopping the Machine.
 

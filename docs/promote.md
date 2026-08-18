@@ -199,7 +199,7 @@ Re-run `researcher promote --dry-run` (same exported env). Expect `same` (or `up
 
 Dry-run `remote-only` after promote should still list those `sc-synth-*` ids. A matching promoted-only `count` on a seeded target means seed rows disappeared (wrong) or you are looking at a different API.
 
-Leave `AGENT_WRITES_ENABLED=false`. Leave `TIMELINE_DATA_SOURCE=fixtures` until F03. Agent dry-run and E05 are later.
+Leave `AGENT_WRITES_ENABLED=false`. Leave `TIMELINE_DATA_SOURCE=fixtures` until F03. Agent dry-run and E05 are later — [`docs/agent-writes.md`](agent-writes.md). Do not flip the Agent `fly.toml` default.
 
 ---
 
@@ -211,7 +211,7 @@ Do not `:batch` over a live Agent.
 2. Set `AGENT_WRITES_ENABLED=false` and restart `space-centre-api`.
 3. If a `:batch` already 409'd under this window's Idempotency-Key, wait the 24h TTL or delete that `idempotency_keys` row (same SQL as above) **before** replaying. Otherwise the stored 409 wins.
 4. Dry-run, then `:batch` (resume with `--after-public-id` if needed). Same exported `SC_API_BASE=http://127.0.0.1:8081`.
-5. Re-enable writes and the Machine only when the catalog is the intended overwrite.
+5. Re-enable writes and the Machine only when the catalog is the intended overwrite (`docs/agent-writes.md`).
 
 Rollback of a bad promote is Neon PITR (`docs/adr/0001-neon.md`), not another dump.
 

@@ -21,6 +21,7 @@ primary_region = "iad"
 [env]
   # Agent dry-run gate. Falsey ⇒ `python -m agent` logs writes and does not POST.
   # space-centre-api keeps its own copy for the :batch 409 agent_live gate.
+  # E05: a human Fly secret sets true after F02. Do not commit true.
   AGENT_WRITES_ENABLED = "false"
   # 6PN .internal is IPv6-only (inet6). No TLS terminator — http://, never https://.
   # :8081 is the API's full-app listener (public + internal). Do not use a second base URL.
