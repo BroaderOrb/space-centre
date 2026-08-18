@@ -1,5 +1,6 @@
 import {
   Application,
+  Assets,
   Container,
   Graphics,
   Rectangle,
@@ -7,30 +8,49 @@ import {
   Text,
   Texture,
 } from 'pixi.js';
+import type { FamiliesMap, LodLevel } from '@space-centre/visual-spec';
 
+import { createScheduledCardEl, renderScheduledCard } from './card.js';
 import { clusterYears, railMarks } from './cluster.js';
 import { cullVisible } from './cull.js';
 import { dummyItems } from './dummy.js';
+import { railItemsFromIndex } from './from-index.js';
+import { playLaunch, scheduledCard } from './greyed.js';
 import {
   DEFAULT_END_MS,
+  DEFAULT_PIXELS_PER_YEAR,
   DEFAULT_START_MS,
   layoutTimeline,
 } from './layout.js';
+import {
+  assetRefForLod,
+  DEFAULT_GLYPH_WIDTH,
+  lodForView,
+  lodSpriteLayout,
+  lodTargetWidth,
+} from './lod.js';
 import { createPool } from './pool.js';
 import type {
+  LayoutItem,
   MountTimelineOptions,
+  PlayResult,
+  RailLaunch,
   RailMark,
+  ScheduledCard,
   TimelineHandle,
   TimelineLayout,
 } from './types.js';
+import { LOD_LEVELS, resolveAssetUrl, resolveFamily } from './visual.js';
 
 const DEFAULT_DUMMY_COUNT = 40;
 const SPRITE_WIDTH = 6;
 const SPRITE_HEIGHT = 28;
 const SPRITE_TINT = 0x7d8aa3;
+const GREYED_TINT = 0x8b9098;
 const RAIL_COLOR = 0x2a3142;
 const TICK_COLOR = 0x4b5568;
 const LABEL_COLOR = 0x6b7280;
+const CLICK_SLOP_PX = 4;
 
 function railY(height: number): number {
   return Math.round(height * 0.62);
@@ -40,19 +60,72 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function isRailLaunch(item: LayoutItem): item is RailLaunch {
+  return 'publicId' in item && 'familyId' in item && 'greyed' in item;
+}
+
+async function loadFamilyTextures(
+  families: FamiliesMap,
+  familyIds: Iterable<string>,
+  assetBase?: string,
+): Promise<Map<string, Texture>> {
+  const textures = new Map<string, Texture>();
+  const seen = new Set<string>();
+
+  for (const familyId of familyIds) {
+    const spec = resolveFamily(families, familyId);
+    for (const lod of LOD_LEVELS) {
+      const ref = spec.lod[lod];
+      if (seen.has(ref.id)) continue;
+      seen.add(ref.id);
+      const url = resolveAssetUrl(ref.src, assetBase);
+      try {
+        textures.set(ref.id, await Assets.load<Texture>(url));
+      } catch {
+        textures.set(ref.id, Texture.WHITE);
+      }
+    }
+  }
+
+  return textures;
+}
+
 export async function mountTimeline(
   el: HTMLElement,
   options: MountTimelineOptions = {},
 ): Promise<TimelineHandle> {
   const startMs = options.startMs ?? DEFAULT_START_MS;
   const endMs = options.endMs ?? DEFAULT_END_MS;
-  const items = options.items
-    ? options.items.slice()
-    : dummyItems(options.dummyCount ?? DEFAULT_DUMMY_COUNT, startMs, endMs);
+  const pixelsPerYear = options.pixelsPerYear ?? DEFAULT_PIXELS_PER_YEAR;
+  const items: LayoutItem[] = options.index
+    ? railItemsFromIndex(options.index, options.railFilter)
+    : options.items
+      ? options.items.slice()
+      : dummyItems(options.dummyCount ?? DEFAULT_DUMMY_COUNT, startMs, endMs);
+
+  const launches = new Map<string, RailLaunch>();
+  for (const item of items) {
+    if (isRailLaunch(item)) launches.set(item.id, item);
+  }
+
+  const families = options.families;
+  const markWidth = families ? DEFAULT_GLYPH_WIDTH : SPRITE_WIDTH;
   const layout: TimelineLayout = layoutTimeline(items, options);
-  const marks = railMarks(clusterYears(layout, { itemWidth: SPRITE_WIDTH }), {
-    itemWidth: SPRITE_WIDTH,
+  const marks = railMarks(clusterYears(layout, { itemWidth: markWidth }), {
+    itemWidth: markWidth,
   });
+
+  const textures = families
+    ? await loadFamilyTextures(
+        families,
+        new Set([...launches.values()].map((l) => l.familyId)),
+        options.assetBase,
+      )
+    : new Map<string, Texture>();
+
+  if (getComputedStyle(el).position === 'static') {
+    el.style.position = 'relative';
+  }
 
   const app = new Application();
   await app.init({
@@ -67,7 +140,12 @@ export async function mountTimeline(
 
   app.canvas.style.display = 'block';
   app.canvas.style.touchAction = 'none';
+  app.canvas.tabIndex = 0;
   el.appendChild(app.canvas);
+
+  const showOverlay = options.showCardOverlay !== false;
+  const cardEl = createScheduledCardEl();
+  if (showOverlay) el.appendChild(cardEl);
 
   const world = new Container();
   app.stage.addChild(world);
@@ -125,6 +203,40 @@ export async function mountTimeline(
   const liveSprites = new Map<string, Sprite>();
   const liveLabels = new Map<string, Text>();
   let scrollX = 0;
+  let focusedId: string | null = null;
+  let hoverId: string | null = null;
+  let selection: ScheduledCard | null = null;
+
+  const launchLod = (launch: RailLaunch | undefined): LodLevel =>
+    lodForView({
+      pixelsPerYear,
+      focused: launch !== undefined && (launch.id === focusedId || launch.id === hoverId),
+    });
+
+  const applyVisual = (sprite: Sprite, mark: RailMark): void => {
+    const launch = launches.get(mark.id);
+    if (!families || !launch) {
+      sprite.texture = Texture.WHITE;
+      sprite.tint = launch?.greyed ? GREYED_TINT : SPRITE_TINT;
+      sprite.alpha = launch?.greyed ? 0.55 : 1;
+      sprite.width = SPRITE_WIDTH;
+      sprite.height = SPRITE_HEIGHT;
+      sprite.anchor.set(0.5, 1);
+      return;
+    }
+
+    const spec = resolveFamily(families, launch.familyId);
+    const lod = mark.kind === 'item' ? launchLod(launch) : 'glyph';
+    const ref = assetRefForLod(spec, lod);
+    const texture = textures.get(ref.id) ?? Texture.WHITE;
+    const box = lodSpriteLayout(ref, lodTargetWidth(lod));
+    sprite.texture = texture;
+    sprite.width = box.width;
+    sprite.height = box.height;
+    sprite.anchor.set(box.anchorX, box.anchorY);
+    sprite.tint = launch.greyed ? GREYED_TINT : 0xffffff;
+    sprite.alpha = launch.greyed ? 0.55 : 1;
+  };
 
   const syncMark = (mark: RailMark): void => {
     if (mark.kind === 'label') {
@@ -148,6 +260,7 @@ export async function mountTimeline(
     }
     sprite.x = mark.x;
     sprite.y = mark.y;
+    applyVisual(sprite, mark);
   };
 
   const syncViewport = (): void => {
@@ -194,35 +307,94 @@ export async function mountTimeline(
     setScrollX(scrollX);
   };
 
+  const setSelection = (card: ScheduledCard | null): void => {
+    selection = card;
+    if (showOverlay) renderScheduledCard(cardEl, card);
+    options.onSelect?.(card);
+  };
+
+  const pickNearestLaunch = (worldX: number): RailLaunch | undefined => {
+    let best: RailLaunch | undefined;
+    let bestDist = Infinity;
+    for (const mark of marks) {
+      if (mark.kind !== 'item') continue;
+      const launch = launches.get(mark.id);
+      if (!launch) continue;
+      const dist = Math.abs(mark.x - worldX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = launch;
+      }
+    }
+    return bestDist <= 24 ? best : undefined;
+  };
+
+  const selectLaunch = (launch: RailLaunch): ScheduledCard | null => {
+    focusedId = launch.id;
+    if (launch.greyed) {
+      const card = scheduledCard(launch);
+      setSelection(card);
+      syncViewport();
+      return card;
+    }
+    setSelection(null);
+    syncViewport();
+    return null;
+  };
+
   app.stage.eventMode = 'static';
   app.stage.cursor = 'grab';
   layoutWorld();
 
   let dragging = false;
+  let pointerMoved = false;
   let lastPointerX = 0;
+  let downPointerX = 0;
 
   const onPointerDown = (event: { global: { x: number } }): void => {
     dragging = true;
+    pointerMoved = false;
     lastPointerX = event.global.x;
+    downPointerX = event.global.x;
     app.stage.cursor = 'grabbing';
   };
 
   const onPointerMove = (event: { global: { x: number } }): void => {
-    if (!dragging) return;
     const next = event.global.x;
-    setScrollX(scrollX - (next - lastPointerX));
-    lastPointerX = next;
+    if (dragging) {
+      if (Math.abs(next - downPointerX) > CLICK_SLOP_PX) pointerMoved = true;
+      setScrollX(scrollX - (next - lastPointerX));
+      lastPointerX = next;
+      return;
+    }
+    const launch = pickNearestLaunch(next + scrollX);
+    const nextHover = launch?.id ?? null;
+    if (nextHover !== hoverId) {
+      hoverId = nextHover;
+      syncViewport();
+    }
   };
 
-  const onPointerUp = (): void => {
+  const onPointerUp = (event: { global: { x: number } }): void => {
+    const wasDrag = pointerMoved;
     dragging = false;
+    pointerMoved = false;
+    app.stage.cursor = 'grab';
+    if (wasDrag) return;
+    const launch = pickNearestLaunch(event.global.x + scrollX);
+    if (launch) selectLaunch(launch);
+  };
+
+  const onPointerUpEmpty = (): void => {
+    dragging = false;
+    pointerMoved = false;
     app.stage.cursor = 'grab';
   };
 
   app.stage.on('pointerdown', onPointerDown);
   app.stage.on('globalpointermove', onPointerMove);
   app.stage.on('pointerup', onPointerUp);
-  app.stage.on('pointerupoutside', onPointerUp);
+  app.stage.on('pointerupoutside', onPointerUpEmpty);
 
   const onWheel = (event: WheelEvent): void => {
     event.preventDefault();
@@ -232,22 +404,54 @@ export async function mountTimeline(
 
   app.canvas.addEventListener('wheel', onWheel, { passive: false });
 
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.code !== 'Space') return;
+    event.preventDefault();
+    const launch = focusedId ? launches.get(focusedId) : undefined;
+    if (!launch) return;
+    if (launch.greyed) {
+      selectLaunch(launch);
+      return;
+    }
+    playLaunch(launch);
+  };
+  app.canvas.addEventListener('keydown', onKeyDown);
+
   const onResize = (): void => {
     layoutWorld();
   };
   app.renderer.on('resize', onResize);
 
+  const play = (id?: string): PlayResult => {
+    const launch = id
+      ? launches.get(id)
+      : focusedId
+        ? launches.get(focusedId)
+        : undefined;
+    const result = playLaunch(launch);
+    if (result.reason === 'greyed' && result.card) {
+      focusedId = result.card.publicId;
+      setSelection(result.card);
+      syncViewport();
+    }
+    return result;
+  };
+
   return {
     getScrollX: () => scrollX,
     setScrollX,
     getLayout: () => layout,
+    getSelection: () => selection,
+    play,
     destroy: () => {
       app.stage.off('pointerdown', onPointerDown);
       app.stage.off('globalpointermove', onPointerMove);
       app.stage.off('pointerup', onPointerUp);
-      app.stage.off('pointerupoutside', onPointerUp);
+      app.stage.off('pointerupoutside', onPointerUpEmpty);
       app.renderer.off('resize', onResize);
       app.canvas.removeEventListener('wheel', onWheel);
+      app.canvas.removeEventListener('keydown', onKeyDown);
+      if (showOverlay) cardEl.remove();
       app.destroy({ removeView: true }, { children: true });
     },
   };

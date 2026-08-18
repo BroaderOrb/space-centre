@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Timeline scroller (D02)</title>
+    <title>Timeline rail (D03)</title>
     <style>
       html,
       body {
@@ -27,9 +27,22 @@
       }
     </script>
     <script type="module">
-      import { mountTimeline } from '../dist/index.js';
+      import {
+        mountTimeline,
+        parseFamiliesMap,
+        parseTimelineIndex,
+      } from '../dist/index.js';
 
-      await mountTimeline(document.getElementById('rail'));
+      const [indexJson, familiesJson] = await Promise.all([
+        fetch('../../../fixtures/synthetic/launches-50.json').then((r) => r.json()),
+        fetch('../../../visual-spec/gen/families.json').then((r) => r.json()),
+      ]);
+
+      await mountTimeline(document.getElementById('rail'), {
+        index: parseTimelineIndex(indexJson),
+        families: parseFamiliesMap(familiesJson),
+        assetBase: '../../../visual-spec/assets',
+      });
     </script>
   </body>
 </html>

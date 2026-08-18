@@ -13,7 +13,14 @@ export {
   visibleRailMarks,
 } from './cull.js';
 export { dummyItems } from './dummy.js';
-export { itemsFromIndex } from './from-index.js';
+export { itemsFromIndex, railItemsFromIndex } from './from-index.js';
+export { loadSyntheticIndex, parseTimelineIndex } from './fixtures.js';
+export {
+  canTakeoff,
+  isGreyedStatus,
+  playLaunch,
+  scheduledCard,
+} from './greyed.js';
 export {
   DEFAULT_END_MS,
   DEFAULT_PAD_LEFT,
@@ -26,8 +33,17 @@ export {
   timeToX,
   yearTicks,
 } from './layout.js';
+export {
+  assetRefForLod,
+  DEFAULT_GLYPH_WIDTH,
+  lodForView,
+  lodSpriteLayout,
+  lodTargetWidth,
+  SILHOUETTE_PIXELS_PER_YEAR,
+} from './lod.js';
 export { mountTimeline } from './mount.js';
 export { createPool } from './pool.js';
+export { defaultRailItems, matchesRailFilter } from './rail.js';
 export type { ObjectPool } from './pool.js';
 export type {
   ClusterOptions,
@@ -35,8 +51,14 @@ export type {
   LayoutOptions,
   MountTimelineOptions,
   PlacedItem,
+  PlayRefusal,
+  PlayResult,
+  RailFilter,
+  RailLaunch,
   RailMark,
   RailMarkKind,
+  ScheduledCard,
+  SourceRef,
   TimelineHandle,
   TimelineIndex,
   TimelineIndexRow,
@@ -44,3 +66,13 @@ export type {
   YearCluster,
   YearTick,
 } from './types.js';
+export { DEFAULT_RAIL_FILTER } from './types.js';
+export {
+  ASSET_VISUAL_PREFIX,
+  familyLodAssets,
+  GENERIC_FAMILY_ID,
+  LOD_LEVELS,
+  parseFamiliesMap,
+  resolveAssetUrl,
+  resolveFamily,
+} from './visual.js';

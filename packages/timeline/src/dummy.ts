@@ -1,6 +1,6 @@
 import type { LayoutItem } from './types.js';
 
-/** Evenly spaced placeholders. Not fixture launches (D03). */
+/** Evenly spaced placeholders. Prefer `loadSyntheticIndex` for the real rail. */
 export function dummyItems(
   count: number,
   startMs: number,

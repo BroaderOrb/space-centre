@@ -1,7 +1,61 @@
+import type { FamiliesMap } from '@space-centre/visual-spec';
+
 /** Compact rail item. Dummy ids or index `publicId`s. */
 export interface LayoutItem {
   id: string;
   netMs: number;
+}
+
+/** Primary-source row on a scheduled card. Fixture rows may omit these. */
+export interface SourceRef {
+  title: string;
+  url: string;
+}
+
+/**
+ * Index row bound for the rail. `id` is `publicId`.
+ * `familyId` is `_generic` until a family file exists.
+ */
+export interface RailLaunch extends LayoutItem {
+  publicId: string;
+  net: string;
+  familyId: string;
+  name: string;
+  status: string;
+  greyed: boolean;
+  class: string;
+  featured: boolean;
+  sources: readonly SourceRef[];
+}
+
+/** Site v1 default: orbital only, never OR `featured` (Decision 13). */
+export interface RailFilter {
+  class: string;
+  includeFeatured: boolean;
+}
+
+export const DEFAULT_RAIL_FILTER: RailFilter = {
+  class: 'orbital',
+  includeFeatured: false,
+};
+
+/** Greyed click / Space payload — never a takeoff (Decision 22). */
+export interface ScheduledCard {
+  publicId: string;
+  name: string;
+  net: string;
+  vehicleFamily: string;
+  status: string;
+  greyed: true;
+  sources: readonly SourceRef[];
+}
+
+export type PlayRefusal = 'greyed' | 'not_found' | 'no_player';
+
+export interface PlayResult {
+  ok: false;
+  reason: PlayRefusal;
+  card?: ScheduledCard;
 }
 
 export interface LayoutOptions {
@@ -42,10 +96,13 @@ export interface TimelineIndexRow {
   netPrecision?: string;
   name?: string;
   vehicleFamily?: string;
+  /** Index payload alias; fixtures use `vehicleFamily`. */
+  familyId?: string;
   status?: string;
   greyed?: boolean;
   class?: string;
   featured?: boolean;
+  sources?: SourceRef[];
 }
 
 export interface TimelineIndex {
@@ -85,13 +142,25 @@ export interface RailMark {
 
 /**
  * Host data hooks. Fetch signatures stay loose until D06.
- * Pass `items` from a local index; otherwise dummy sprites.
+ * Pass `index` (synthetic / live) or `items`; otherwise dummy sprites.
  */
 export interface MountTimelineOptions extends LayoutOptions {
   fetchIndex?: (query?: unknown) => Promise<unknown>;
   fetchTimeline?: (query?: unknown) => Promise<unknown>;
   fetchLaunch?: (id: string) => Promise<unknown>;
   fetchVisual?: (id: string) => Promise<unknown>;
+  /** Compact index. Default-rail filtered unless `railFilter` is passed. */
+  index?: TimelineIndex;
+  railFilter?: RailFilter;
+  /** visual-spec `FamiliesMap` (`gen/families.json`). Missing family → `_generic`. */
+  families?: FamiliesMap;
+  /**
+   * Prefix replacing `/assets/visual` so a static demo can load
+   * `packages/visual-spec/assets`. Production leaves this unset.
+   */
+  assetBase?: string;
+  onSelect?: (card: ScheduledCard | null) => void;
+  showCardOverlay?: boolean;
   items?: readonly LayoutItem[];
   dummyCount?: number;
   background?: number;
@@ -101,5 +170,8 @@ export interface TimelineHandle {
   getScrollX(): number;
   setScrollX(x: number): void;
   getLayout(): TimelineLayout;
+  getSelection(): ScheduledCard | null;
+  /** Greyed ⇒ no-op + scheduled card. Takeoff player is D04. */
+  play(id?: string): PlayResult;
   destroy(): void;
 }

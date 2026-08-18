@@ -13,23 +13,34 @@ Time-linear scroller with viewport culling, an object pool, and year-stack clust
 - `layoutTimeline` / `timeToX` / `yearTicks` — pure TS, unit-tested, no browser
 - `clusterYears` / `railMarks` / `cullVisible` — density stacks + `[view − 2vw, view + 2vw]`
 - `itemsFromIndex` — compact index (`packages/fixtures/synthetic/year-400.json`) → layout items
-- `mountTimeline` — PixiJS v8 mount, pooled dummy sprites, year ticks, pointer-drag + wheel pan
+- `mountTimeline` — PixiJS v8 mount, pooled sprites, year ticks, pointer-drag + wheel pan
 
-Not in this package yet: fixture/LOD binding (D03), takeoff player (D04).
+## D03 — synthetics + LOD + AssetRef
+
+- `parseTimelineIndex` / `loadSyntheticIndex` — fixture loader for `packages/fixtures/synthetic`
+- Default rail is `class=orbital`, `includeFeatured=false` (Decision 13)
+- LOD swap `glyph` → `silhouette` → `detailed` from visual-spec `AssetRef`
+- Asset bytes resolve at `/assets/visual/{familyId}/{lod}.svg` (`_generic` for synthetics)
+- Greyed future: desaturated, **no takeoff**. Click / `Space` / `play()` shows the scheduled card + sources (Decision 22)
+
+Not in this package yet: takeoff player (D04).
 
 ```ts
 import {
   mountTimeline,
-  layoutTimeline,
-  itemsFromIndex,
-  visibleRailMarks,
+  loadSyntheticIndex,
+  parseTimelineIndex,
+  parseFamiliesMap,
+  railItemsFromIndex,
 } from '@space-centre/timeline';
 
-const handle = await mountTimeline(el, { items: itemsFromIndex(index) });
-handle.setScrollX(400);
-
-const layout = layoutTimeline(items, { startMs, endMs, pixelsPerYear: 96 });
-const visible = visibleRailMarks(layout, scrollX, viewWidth);
+const index = parseTimelineIndex(launches50Json);
+const items = loadSyntheticIndex(launches50Json); // orbital rail
+const handle = await mountTimeline(el, {
+  index,
+  families: parseFamiliesMap(familiesJson),
+});
+handle.play('sc-synth-20260915-synth-47'); // greyed → card, no takeoff
 ```
 
-Demo (after `pnpm --filter @space-centre/timeline build`): serve `packages/timeline` and open `demo/index.html`.
+Demo: serve the **repo root**, then open `packages/timeline/demo/index.html` (so `/packages/fixtures` and `/packages/visual-spec/assets` resolve).

@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { clusterYears, DEFAULT_MAX_STACK_MARKS, railMarks } from '../dist/cluster.js';
+import { parseTimelineIndex } from '../dist/fixtures.js';
 import { itemsFromIndex } from '../dist/from-index.js';
 import { layoutTimeline } from '../dist/layout.js';
 import type { TimelineIndex } from '../dist/types.js';
@@ -15,7 +16,7 @@ const fixturePath = join(
 );
 
 function loadYear400(): TimelineIndex {
-  return JSON.parse(readFileSync(fixturePath, 'utf8')) as TimelineIndex;
+  return parseTimelineIndex(JSON.parse(readFileSync(fixturePath, 'utf8')));
 }
 
 describe('year-400 index', () => {
