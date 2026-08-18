@@ -1,0 +1,14 @@
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "public_id": "1957-001",
+  "cospar_series": "1957-001",
+  "class": "orbital",
+  "status": "success",
+  "featured": false,
+  "net": "1957-10-04T19:28:34Z",
+  "net_precision": "second",
+  "updated_at": "2026-08-18T06:00:00Z",
+  "vehicle_config_id": null,
+  "name": "Sputnik 1",
+  "merged_into": null
+}

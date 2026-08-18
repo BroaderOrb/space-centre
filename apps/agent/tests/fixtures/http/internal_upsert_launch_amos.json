@@ -1,0 +1,14 @@
+{
+  "id": "33333333-3333-4333-8333-333333333333",
+  "public_id": "sc-20160901-amos-6",
+  "cospar_series": null,
+  "class": "orbital",
+  "status": "prelaunch_failure",
+  "featured": false,
+  "net": "2016-09-01T13:07:00Z",
+  "net_precision": "minute",
+  "updated_at": "2026-08-18T06:00:01Z",
+  "vehicle_config_id": null,
+  "name": "Amos-6",
+  "merged_into": null
+}

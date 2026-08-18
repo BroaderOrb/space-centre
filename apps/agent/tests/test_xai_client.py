@@ -144,6 +144,9 @@ def test_repr_and_redact_never_include_key() -> None:
     assert SECRET not in repr(client._http.auth)
     assert SECRET not in redact_secrets(f"Authorization: Bearer {SECRET}")
     assert "Bearer [REDACTED]" in redact_secrets(f"Authorization: Bearer {SECRET}")
+    assert "sc_live_ab12cd34ef56gh78ij90kl" not in redact_secrets(
+        "token=sc_live_ab12cd34ef56gh78ij90kl"
+    )
 
 
 def test_from_env_reads_overrides(monkeypatch: pytest.MonkeyPatch) -> None:

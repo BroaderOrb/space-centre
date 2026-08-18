@@ -53,7 +53,9 @@ logger.addFilter(_RedactingFilter())
 
 def redact_secrets(text: str) -> str:
     text = _BEARER_RE.sub(r"\1 [REDACTED]", text)
-    return re.sub(r"(XAI_API_KEY[=:\s]+)\S+", r"\1[REDACTED]", text, flags=re.IGNORECASE)
+    text = re.sub(r"(XAI_API_KEY[=:\s]+)\S+", r"\1[REDACTED]", text, flags=re.IGNORECASE)
+    text = re.sub(r"(SC_SERVICE_TOKEN[=:\s]+)\S+", r"\1[REDACTED]", text, flags=re.IGNORECASE)
+    return re.sub(r"sc_(?:live|test)_[A-Za-z0-9_-]+", "[REDACTED]", text)
 
 
 class _BearerAuth(httpx.Auth):
