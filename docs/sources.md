@@ -62,9 +62,11 @@ Structured TSV only. Launch-level rows (not the object-level `launchlog.tsv`). N
 
 ### Reconcile
 
-`researcher reconcile` matches on `external_ids` (`jsr`, `ll2`) and COSPAR series (`cospar_series` / COSPAR `public_id`). Against a live API it uses **`GET /v1/launches?externalSystem=&externalValue=`** (200 or 404) or **`GET /v1/launches/{cospar}`** — never a catalog page, never Postgres.
+`researcher reconcile` matches on `external_ids` (`jsr`, `ll2`) and COSPAR series (`cospar_series` / COSPAR `public_id`). Against a live API it uses **`GET /v1/launches?externalSystem=&externalValue=`** (one card or 404) or **`GET /v1/launches/{public_id}`** — never a catalog page, never Postgres.
 
-JSR wins historical terminal states; LL2 wins future NET. Disagreements go to the conflict report; both sources stay on the draft.
+`--api` COSPAR lookup is **public_id only**. A stored `sc-…` row whose `cospar_series` is `1957-001` will not be found by `GET /v1/launches/1957-001` until the API can look up `cospar_series`. Use `--existing` (snapshot JSON) for that case so the `sc-` URL is kept.
+
+JSR wins historical terminal states (status **and** flown NET). LL2 wins future NET only while the launch is still on the upcoming slate. Disagreements go to the conflict report; both sources stay on the draft.
 
 ## Later adapters (not in this PR)
 

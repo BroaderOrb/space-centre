@@ -107,6 +107,34 @@ def test_jsr_wins_historical_terminal_status() -> None:
     }
 
 
+def test_jsr_wins_net_after_terminal_state() -> None:
+    incoming = _jsr(
+        Launch_Tag="2025-179",
+        Launch_Date="2025 Aug 18 1626:49",
+        Flight="Starlink Group 17-5",
+        LaunchCode="OS",
+        Category="Sat LEO O",
+    )
+    existing = _existing(
+        public_id="2025-179",
+        cospar_series="2025-179",
+        status="tbd",
+        net="2025-08-20T00:00:00Z",
+        net_precision="day",
+        name="Starlink Group 17-5",
+        external_ids=[
+            {"system": "ll2", "value": "ll2-starlink"},
+            {"system": "jsr", "value": "2025-179"},
+        ],
+    )
+    merged, conflicts = reconcile([incoming], SnapshotCatalog([existing]), now=NOW)
+    assert merged[0]["status"] == "success"
+    assert merged[0]["net"] == "2025-08-18T16:26:49Z"
+    winners = {item["field"]: item["winner"] for item in conflicts[0]["fields"]}
+    assert winners["status"] == "jsr"
+    assert winners["net"] == "jsr"
+
+
 def test_ll2_wins_future_net() -> None:
     incoming = _jsr(
         Launch_Tag="2026-U01",
@@ -160,7 +188,10 @@ def test_api_lookup_uses_external_ids_not_catalog_page() -> None:
                     "net": "1957-10-04T19:28:34Z",
                     "class": "orbital",
                     "name": "Sputnik 1",
-                    "externalIds": [{"system": "ll2", "value": "ll2-sputnik"}],
+                    "externalIds": [
+                        {"system": "jsr", "value": "1957 ALP"},
+                        {"system": "ll2", "value": "ll2-sputnik"},
+                    ],
                 }
                 return 200, {"content-type": "application/json"}, json.dumps(body).encode()
             return 404, {}, b'{"error":"not_found"}'
@@ -175,6 +206,59 @@ def test_api_lookup_uses_external_ids_not_catalog_page() -> None:
     assert {"system": "ll2", "value": "ll2-sputnik"} in merged[0]["external_ids"]
     assert conflicts == []
     assert any("externalSystem=jsr" in url for url in calls)
+
+
+def test_api_rejects_multi_row_list_body() -> None:
+    incoming = _jsr(
+        Launch_Tag="1957 ALP",
+        Launch_Date="1957 Oct  4 1928:34",
+        Flight="Sputnik 1",
+        LaunchCode="OS",
+        Category="Sat LEO O 1",
+    )
+
+    def requester(url: str, headers: dict[str, str], timeout: float):
+        parsed = urlparse(url)
+        query = parse_qs(parsed.query)
+        if query.get("externalSystem") == ["jsr"]:
+            body = {
+                "items": [
+                    {"publicId": "1957-001", "externalIds": [{"system": "jsr", "value": "1957 ALP"}]},
+                    {"publicId": "1958-001", "externalIds": [{"system": "jsr", "value": "other"}]},
+                ]
+            }
+            return 200, {"content-type": "application/json"}, json.dumps(body).encode()
+        return 404, {}, b'{"error":"not_found"}'
+
+    with pytest.raises(RuntimeError, match="expected a single card"):
+        ApiCatalog("https://api.example.invalid", requester=requester).lookup(incoming)
+
+
+def test_api_list_item_must_carry_lookup_id() -> None:
+    incoming = _jsr(
+        Launch_Tag="1957 ALP",
+        Launch_Date="1957 Oct  4 1928:34",
+        Flight="Sputnik 1",
+        LaunchCode="OS",
+        Category="Sat LEO O 1",
+    )
+
+    def requester(url: str, headers: dict[str, str], timeout: float):
+        parsed = urlparse(url)
+        query = parse_qs(parsed.query)
+        if query.get("externalSystem") == ["jsr"]:
+            body = {
+                "items": [
+                    {
+                        "publicId": "unrelated",
+                        "externalIds": [{"system": "ll2", "value": "other"}],
+                    }
+                ]
+            }
+            return 200, {"content-type": "application/json"}, json.dumps(body).encode()
+        return 404, {}, b'{"error":"not_found"}'
+
+    assert ApiCatalog("https://api.example.invalid", requester=requester).lookup(incoming) is None
 
 
 def test_api_404_is_new_launch() -> None:

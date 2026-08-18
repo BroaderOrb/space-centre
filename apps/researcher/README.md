@@ -28,7 +28,7 @@ Structured TSV only (`O.tsv` / `F.tsv` / `E.tsv`). CC-BY; cite GCAT (see `docs/s
 
 ## Reconcile
 
-Match JSR drafts to existing `external_ids` (`jsr`, `cospar` series, `ll2`) via a snapshot file or `GET /v1/launches?externalSystem=&externalValue=`. Never pages the catalog. Never opens Postgres.
+Match JSR drafts to existing `external_ids` (`jsr`, `cospar` series, `ll2`) via a snapshot file or `GET /v1/launches?externalSystem=&externalValue=`. Never pages the catalog. Never opens Postgres. `--api` COSPAR match is `public_id` only; use `--existing` when the stored URL is `sc-…` and COSPAR lives on `cospar_series`.
 
 ```text
 python -m space_centre_researcher reconcile --jsr out/jsr.json --existing out/ll2.json

@@ -22,7 +22,8 @@ Requester = Callable[[str, dict[str, str], float], tuple[int, Mapping[str, str],
 TERMINAL_STATUSES: frozenset[LaunchStatus] = frozenset(
     {"success", "partial_failure", "failure", "prelaunch_failure"}
 )
-FUTURE_STATUSES: frozenset[LaunchStatus] = frozenset({"scheduled", "tbd", "go", "hold"})
+# tbd is not automatically future — leftover slate rows keep tbd after NET has passed.
+SLATE_STATUSES: frozenset[LaunchStatus] = frozenset({"scheduled", "go", "hold"})
 COMPARE_FIELDS = ("status", "net", "name", "class", "public_id")
 REQUEST_TIMEOUT_S = 60.0
 USER_AGENT = "space-centre-researcher/0.0.0"
@@ -55,10 +56,10 @@ def _parse_net(raw: object) -> datetime | None:
 
 def is_future(draft: Mapping[str, Any], now: datetime) -> bool:
     status = draft.get("status")
-    if status in FUTURE_STATUSES:
-        return True
     if status in TERMINAL_STATUSES:
         return False
+    if status in SLATE_STATUSES:
+        return True
     net = _parse_net(draft.get("net"))
     return net is not None and net > now
 
@@ -174,7 +175,12 @@ class SnapshotCatalog:
 
 
 class ApiCatalog:
-    """Lookup via GET ?externalSystem=&externalValue= or GET /v1/launches/{cospar}."""
+    """Lookup via GET ?externalSystem=&externalValue= or GET /v1/launches/{public_id}.
+
+    The `cospar` match key is public_id-only on this path. A row whose URL key
+    is `sc-…` with `cospar_series` set is visible to SnapshotCatalog, not to
+    GET /v1/launches/{cospar}, until the API can look up `cospar_series`.
+    """
 
     def __init__(
         self,
@@ -229,13 +235,19 @@ class ApiCatalog:
         if not isinstance(parsed, dict):
             raise RuntimeError(f"API returned a non-object for {url}")
         if "items" in parsed and isinstance(parsed["items"], list):
-            if not parsed["items"]:
+            items = parsed["items"]
+            if not items:
                 return None
-            first = parsed["items"][0]
-            if not isinstance(first, dict):
-                return None
-            return _as_draft(first)
-        return _as_draft(parsed)
+            if len(items) != 1 or not isinstance(items[0], dict):
+                raise RuntimeError(
+                    f"API returned {len(items)} launches for {url}; "
+                    "expected a single card or 404"
+                )
+            parsed = items[0]
+        draft = _as_draft(parsed)
+        if not _card_matches_key(draft, system, value):
+            return None
+        return draft
 
 
 def _default_requester(
@@ -252,10 +264,18 @@ def _default_requester(
         return int(exc.code), raw_headers, body
 
 
+def _card_matches_key(draft: LaunchDraft, system: str, value: str) -> bool:
+    if system == "cospar":
+        return _public_id(draft) == value or _cospar_series(draft) == value
+    return any(ext["system"] == system and ext["value"] == value for ext in _external_ids(draft))
+
+
 def _winner_for(field: str, existing: LaunchDraft, incoming: LaunchDraft, now: datetime) -> str:
     existing_future = is_future(existing, now)
     incoming_terminal = incoming.get("status") in TERMINAL_STATUSES
     if field == "net":
+        if incoming_terminal:
+            return "jsr"
         if existing_future or is_future(incoming, now):
             return "ll2"
         return "jsr"
