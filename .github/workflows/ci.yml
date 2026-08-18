@@ -1,0 +1,90 @@
+# CI only. The Agent is a Fly scheduled Machine, not a GHA cron.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: lint / typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            echo "No pnpm-lock.yaml; skipping install"
+          fi
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+  secrets:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan tracked files for secrets
+        run: |
+          set -euo pipefail
+          failed=0
+
+          echo "Checking for committed .env files..."
+          env_hits=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$env_hits" ]; then
+            echo "::error::Committed .env files are forbidden:"
+            printf '%s\n' "$env_hits"
+            failed=1
+          fi
+
+          echo "Checking for XAI_API_KEY assignments with values..."
+          # Split so this workflow does not contain the KEY=value literal.
+          key_pat='XAI_API_KEY'
+          key_pat+='=[[:space:]]*[^[:space:]#]+'
+          key_hits=$(git grep -nI -E "$key_pat" -- ':!.github/workflows/ci.yml' || true)
+          if [ -n "$key_hits" ]; then
+            echo "::error::XAI_API_KEY value found in a tracked file:"
+            printf '%s\n' "$key_hits"
+            failed=1
+          fi
+
+          echo "Checking for raw sc_live_ secrets..."
+          # Real keys are sc_live_ + 22 url-safe chars. The architecture
+          # example sc_live_ab12cd34ef56gh78ij90kl is not a live secret.
+          live_hits=$(git grep -nI -E 'sc_live_[A-Za-z0-9_-]{16,}' -- ':!.github/workflows/ci.yml' \
+            | grep -vF 'sc_live_ab12cd34ef56gh78ij90kl' || true)
+          if [ -n "$live_hits" ]; then
+            echo "::error::Possible raw sc_live_ secret in a tracked file:"
+            printf '%s\n' "$live_hits"
+            failed=1
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "Secret scan failed"
+            exit 1
+          fi
+          echo "Secret scan passed"
