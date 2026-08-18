@@ -80,7 +80,7 @@ Weighting (failures bias toward official reports):
 | 50 | `structured_catalog` | NSSDCA Master Catalog |
 | 40 | `encyclopedia` | NASA History articles that are not accident boards |
 
-Named-failure index (PR-A04). Human-drafted window summaries (`created_by=human`, `is_current=true`) sit on these rows.
+Named-failure index (PR-A04). Human-drafted window summaries (`created_by=human`, `is_current=true`) sit on Nedelin, N-1 5L/7L, Challenger, Columbia, CRS-7, Amos-6, and Starship IFT-1/IFT-5 only. Ariane V88 and the other catalog rows in this table have sources but no summary.
 
 | Launch | URL | title | kind | weight |
 | --- | --- | --- | --- | --- |
