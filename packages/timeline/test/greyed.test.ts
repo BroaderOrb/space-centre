@@ -47,17 +47,29 @@ describe('greyed future', () => {
     assert.ok(Array.isArray(result.card?.sources));
   });
 
-  it('does not play takeoff for flown vehicles in this PR (D04)', () => {
+  it('allows takeoff for flown vehicles (player starts the clock)', () => {
     const items = loadSyntheticIndex(
       JSON.parse(readFileSync(launches50Path, 'utf8')),
     );
-    const flown = items.find((item) => !item.greyed);
+    const flown = items.find((item) => !item.greyed && item.status === 'success');
     assert.ok(flown);
     assert.equal(canTakeoff(flown), true);
     const result = playLaunch(flown);
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.publicId, flown.publicId);
+  });
+
+  it('refuses scrubbed and cancelled without starting a clock', () => {
+    const items = loadSyntheticIndex(
+      JSON.parse(readFileSync(launches50Path, 'utf8')),
+    );
+    const cancelled = items.find((item) => item.status === 'cancelled');
+    assert.ok(cancelled);
+    assert.equal(canTakeoff(cancelled), false);
+    const result = playLaunch(cancelled);
     assert.equal(result.ok, false);
-    assert.equal(result.reason, 'no_player');
-    assert.equal(result.card, undefined);
+    assert.equal(result.reason, 'not_playable');
+    assert.equal(result.card?.caption, 'Cancelled.');
   });
 
   it('playLaunch(undefined) is not_found', () => {

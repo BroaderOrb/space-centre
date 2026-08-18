@@ -17,10 +17,20 @@ export { itemsFromIndex, railItemsFromIndex } from './from-index.js';
 export { loadSyntheticIndex, parseTimelineIndex } from './fixtures.js';
 export {
   canTakeoff,
+  factualCaption,
   isGreyedStatus,
+  isUnplayableStatus,
   playLaunch,
   scheduledCard,
+  statusCard,
 } from './greyed.js';
+export { interpolateTrack } from './interpolate.js';
+export {
+  bindingFromStatus,
+  createTakeoffPlayer,
+  evaluatePlay,
+  resolvePlay,
+} from './player.js';
 export {
   DEFAULT_END_MS,
   DEFAULT_PAD_LEFT,
@@ -48,6 +58,7 @@ export { defaultRailItems, matchesRailFilter } from './rail.js';
 export type { ObjectPool } from './pool.js';
 export type {
   ClusterOptions,
+  LaunchCard,
   LayoutItem,
   LayoutOptions,
   MountTimelineOptions,
@@ -67,6 +78,15 @@ export type {
   YearCluster,
   YearTick,
 } from './types.js';
+export type { Pose } from './interpolate.js';
+export type {
+  PlayerBinding,
+  PlayerState,
+  RecoveryOverride,
+  ResolvedPlay,
+  StagePose,
+  TakeoffPlayer,
+} from './player.js';
 export { DEFAULT_RAIL_FILTER } from './types.js';
 export {
   ASSET_VISUAL_PREFIX,

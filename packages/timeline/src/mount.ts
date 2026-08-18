@@ -15,7 +15,7 @@ import { clusterYears, railMarks } from './cluster.js';
 import { cullVisible } from './cull.js';
 import { dummyItems } from './dummy.js';
 import { railItemsFromIndex } from './from-index.js';
-import { playLaunch, scheduledCard } from './greyed.js';
+import { playLaunch, scheduledCard, statusCard } from './greyed.js';
 import {
   DEFAULT_END_MS,
   DEFAULT_PIXELS_PER_YEAR,
@@ -28,14 +28,19 @@ import {
   lodTargetWidth,
   markLodAsset,
 } from './lod.js';
+import { createPlayView } from './play-view.js';
+import {
+  bindingFromStatus,
+  createTakeoffPlayer,
+} from './player.js';
 import { createPool } from './pool.js';
 import type {
+  LaunchCard,
   LayoutItem,
   MountTimelineOptions,
   PlayResult,
   RailLaunch,
   RailMark,
-  ScheduledCard,
   TimelineHandle,
   TimelineLayout,
 } from './types.js';
@@ -207,7 +212,16 @@ export async function mountTimeline(
   let scrollX = 0;
   let focusedId: string | null = null;
   let hoverId: string | null = null;
-  let selection: ScheduledCard | null = null;
+  let selection: LaunchCard | null = null;
+  const player = createTakeoffPlayer();
+  const playView = createPlayView(world);
+  let playOrigin = { x: 0, y: 0 };
+  const playStackPx = families
+    ? lodSpriteLayout(
+        resolveFamily(families).lod.detailed,
+        lodTargetWidth('detailed'),
+      ).height
+    : SPRITE_HEIGHT;
 
   const applyVisual = (sprite: Sprite, mark: RailMark): void => {
     const launch = launches.get(mark.id);
@@ -258,6 +272,7 @@ export async function mountTimeline(
     sprite.x = mark.x;
     sprite.y = mark.y;
     applyVisual(sprite, mark);
+    sprite.visible = player.getPlayingId() !== mark.id;
   };
 
   const syncViewport = (): void => {
@@ -304,10 +319,96 @@ export async function mountTimeline(
     setScrollX(scrollX);
   };
 
-  const setSelection = (card: ScheduledCard | null): void => {
+  const setSelection = (card: LaunchCard | null): void => {
     selection = card;
     if (showOverlay) renderScheduledCard(cardEl, card);
     options.onSelect?.(card);
+  };
+
+  const markOrigin = (id: string): { x: number; y: number } => {
+    const mark = marks.find((row) => row.id === id && row.kind === 'item');
+    return mark ? { x: mark.x, y: mark.y } : { x: 0, y: 0 };
+  };
+
+  const renderPlay = (): void => {
+    const state = player.getState();
+    if (state.status === 'idle') {
+      playView.clear();
+      syncViewport();
+      return;
+    }
+    playView.sync(state, playOrigin, playStackPx);
+    if (state.frozen && state.publicId) {
+      const launch = launches.get(state.publicId);
+      if (launch && !selection) setSelection(statusCard(launch));
+    }
+    syncViewport();
+  };
+
+  const onPlayTick = (): void => {
+    const state = player.tick(app.ticker.deltaMS);
+    renderPlay();
+    if (state.status !== 'playing') app.ticker.remove(onPlayTick);
+  };
+
+  const stopPlay = (): void => {
+    player.stop();
+    playView.clear();
+    app.ticker.remove(onPlayTick);
+    syncViewport();
+  };
+
+  const startPlay = (launch: RailLaunch): PlayResult => {
+    if (!families) {
+      return { ok: false, reason: 'no_player' };
+    }
+    const spec = resolveFamily(families, launch.familyId);
+    const result = player.play({
+      launch,
+      spec,
+      binding: bindingFromStatus(launch.status),
+    });
+    if (!result.ok) return result;
+    focusedId = launch.id;
+    playOrigin = markOrigin(launch.id);
+    if (player.getState().status === 'frozen') {
+      setSelection(statusCard(launch));
+    } else {
+      setSelection(null);
+    }
+    app.ticker.remove(onPlayTick);
+    app.ticker.add(onPlayTick);
+    renderPlay();
+    return result;
+  };
+
+  const promptLaunch = (
+    launch: RailLaunch,
+    source: 'click' | 'space' | 'api',
+  ): PlayResult => {
+    const gate = playLaunch(launch);
+    if (!gate.ok) {
+      focusedId = launch.id;
+      if (gate.card) setSelection(gate.card);
+      syncViewport();
+      return gate;
+    }
+
+    const playingId = player.getPlayingId();
+    const state = player.getState();
+    if (playingId === launch.id && state.status === 'playing') {
+      if (source !== 'api') setSelection(statusCard(launch));
+      return { ok: true, publicId: launch.publicId };
+    }
+    if (
+      playingId === launch.id &&
+      state.status === 'frozen' &&
+      source === 'click'
+    ) {
+      setSelection(statusCard(launch));
+      return { ok: true, publicId: launch.publicId };
+    }
+    return startPlay(launch);
   };
 
   const pickNearestLaunch = (worldX: number): RailLaunch | undefined => {
@@ -326,7 +427,7 @@ export async function mountTimeline(
     return bestDist <= 24 ? best : undefined;
   };
 
-  const selectLaunch = (launch: RailLaunch): ScheduledCard | null => {
+  const selectLaunch = (launch: RailLaunch): LaunchCard | null => {
     focusedId = launch.id;
     if (launch.greyed) {
       const card = scheduledCard(launch);
@@ -379,7 +480,18 @@ export async function mountTimeline(
     app.stage.cursor = 'grab';
     if (wasDrag) return;
     const launch = pickNearestLaunch(event.global.x + scrollX);
-    if (launch) selectLaunch(launch);
+    if (!launch) {
+      stopPlay();
+      setSelection(null);
+      focusedId = null;
+      syncViewport();
+      return;
+    }
+    if (launch.greyed) {
+      selectLaunch(launch);
+      return;
+    }
+    promptLaunch(launch, 'click');
   };
 
   const onPointerUpEmpty = (): void => {
@@ -402,15 +514,18 @@ export async function mountTimeline(
   app.canvas.addEventListener('wheel', onWheel, { passive: false });
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      stopPlay();
+      setSelection(null);
+      syncViewport();
+      return;
+    }
     if (event.code !== 'Space') return;
     event.preventDefault();
     const launch = focusedId ? launches.get(focusedId) : undefined;
     if (!launch) return;
-    if (launch.greyed) {
-      selectLaunch(launch);
-      return;
-    }
-    playLaunch(launch);
+    promptLaunch(launch, 'space');
   };
   app.canvas.addEventListener('keydown', onKeyDown);
 
@@ -425,13 +540,8 @@ export async function mountTimeline(
       : focusedId
         ? launches.get(focusedId)
         : undefined;
-    const result = playLaunch(launch);
-    if (result.reason === 'greyed' && result.card) {
-      focusedId = result.card.publicId;
-      setSelection(result.card);
-      syncViewport();
-    }
-    return result;
+    if (!launch) return { ok: false, reason: 'not_found' };
+    return promptLaunch(launch, 'api');
   };
 
   return {
@@ -439,8 +549,12 @@ export async function mountTimeline(
     setScrollX,
     getLayout: () => layout,
     getSelection: () => selection,
+    getPlayingId: () => player.getPlayingId(),
     play,
+    stopPlay,
     destroy: () => {
+      stopPlay();
+      playView.destroy();
       app.stage.off('pointerdown', onPointerDown);
       app.stage.off('globalpointermove', onPointerMove);
       app.stage.off('pointerup', onPointerUp);

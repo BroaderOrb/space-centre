@@ -1,4 +1,4 @@
-import type { ScheduledCard } from './types.js';
+import type { LaunchCard } from './types.js';
 
 export function createScheduledCardEl(): HTMLDivElement {
   const el = document.createElement('div');
@@ -23,7 +23,7 @@ export function createScheduledCardEl(): HTMLDivElement {
 
 export function renderScheduledCard(
   el: HTMLElement,
-  card: ScheduledCard | null,
+  card: LaunchCard | null,
 ): void {
   if (!card) {
     el.style.display = 'none';
@@ -41,11 +41,12 @@ export function renderScheduledCard(
           )
           .join('')}</ul>`;
 
+  const kicker = card.greyed ? 'Scheduled' : 'Flight';
   el.style.display = 'block';
   el.innerHTML = [
-    `<div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#9ca3af">Scheduled</div>`,
+    `<div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#9ca3af">${escapeHtml(kicker)}</div>`,
     `<div style="font-weight:600;color:#f3f4f6;margin-top:4px">${escapeHtml(card.name)}</div>`,
-    `<div style="margin-top:6px">${escapeHtml(card.vehicleFamily)} · ${escapeHtml(card.status)}</div>`,
+    `<div style="margin-top:6px">${escapeHtml(card.vehicleFamily)} · ${escapeHtml(card.caption)}</div>`,
     `<div style="margin-top:2px;opacity:.8">NET ${escapeHtml(card.net)}</div>`,
     `<div style="margin-top:10px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#9ca3af">Sources</div>`,
     sources,

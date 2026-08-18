@@ -23,7 +23,16 @@ Time-linear scroller with viewport culling, an object pool, and year-stack clust
 - Asset bytes resolve at `/assets/visual/{familyId}/{lod}.svg` (`_generic` for synthetics)
 - Greyed future: desaturated, **no takeoff**. Click / `Space` / `play()` shows the scheduled card + sources (Decision 22)
 
-Not in this package yet: takeoff player (D04).
+## D04 — takeoff player
+
+Prompted animation against visual-spec `KinematicTrack` samples (`_generic` first):
+
+- `interpolateTrack` — lerp x/y/rotation; `visible` held until the next sample
+- `createTakeoffPlayer` — one session at a time; greyed is a clock no-op
+- Stage sep via `sepDirection` when `count > 1`; payload has its own track
+- Booster return only if `recovery` / family `landings` say so
+- `failure` beat freezes and desaturates; no explosion
+- `Space` on a focused flown vehicle starts (or replays a freeze)
 
 ```ts
 import {
@@ -31,7 +40,6 @@ import {
   loadSyntheticIndex,
   parseTimelineIndex,
   parseFamiliesMap,
-  railItemsFromIndex,
 } from '@space-centre/timeline';
 
 const index = parseTimelineIndex(launches50Json);
@@ -40,6 +48,7 @@ const handle = await mountTimeline(el, {
   index,
   families: parseFamiliesMap(familiesJson),
 });
+handle.play('sc-synth-19571004-synth-1'); // interpolates _generic tracks
 handle.play('sc-synth-20260915-synth-47'); // greyed → card, no takeoff
 ```
 

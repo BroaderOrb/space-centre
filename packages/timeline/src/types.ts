@@ -39,24 +39,27 @@ export const DEFAULT_RAIL_FILTER: RailFilter = {
   includeFeatured: false,
 };
 
-/** Greyed click / Space payload — never a takeoff (Decision 22). */
-export interface ScheduledCard {
+/** Focus card: scheduled, scrubbed, or factual failure caption. */
+export interface LaunchCard {
   publicId: string;
   name: string;
   net: string;
   vehicleFamily: string;
   status: string;
-  greyed: true;
+  greyed: boolean;
+  /** Factual line only (`Scheduled.`, `Failure.`). Never a headline. */
+  caption: string;
   sources: readonly SourceRef[];
 }
 
-export type PlayRefusal = 'greyed' | 'not_found' | 'no_player';
+/** Greyed click / Space payload — never a takeoff (Decision 22). */
+export type ScheduledCard = LaunchCard & { greyed: true };
 
-export interface PlayResult {
-  ok: false;
-  reason: PlayRefusal;
-  card?: ScheduledCard;
-}
+export type PlayRefusal = 'greyed' | 'not_found' | 'no_player' | 'not_playable';
+
+export type PlayResult =
+  | { ok: true; publicId: string }
+  | { ok: false; reason: PlayRefusal; card?: LaunchCard };
 
 export interface LayoutOptions {
   startMs?: number;
@@ -159,7 +162,7 @@ export interface MountTimelineOptions extends LayoutOptions {
    * `packages/visual-spec/assets`. Production leaves this unset.
    */
   assetBase?: string;
-  onSelect?: (card: ScheduledCard | null) => void;
+  onSelect?: (card: LaunchCard | null) => void;
   showCardOverlay?: boolean;
   items?: readonly LayoutItem[];
   dummyCount?: number;
@@ -170,8 +173,10 @@ export interface TimelineHandle {
   getScrollX(): number;
   setScrollX(x: number): void;
   getLayout(): TimelineLayout;
-  getSelection(): ScheduledCard | null;
-  /** Greyed ⇒ no-op + scheduled card. Takeoff player is D04. */
+  getSelection(): LaunchCard | null;
+  getPlayingId(): string | null;
+  /** Greyed ⇒ no-op + scheduled card. One takeoff at a time. */
   play(id?: string): PlayResult;
+  stopPlay(): void;
   destroy(): void;
 }
