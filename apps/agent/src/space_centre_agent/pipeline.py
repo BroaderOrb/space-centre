@@ -21,7 +21,7 @@ from space_centre_agent.draft import (
     retrieved_source,
     skeleton_draft,
 )
-from space_centre_agent.ll2 import Ll2Client, Ll2Delta, utc_stamp
+from space_centre_agent.ll2 import Ll2Client, Ll2Delta, lookback_cursor, utc_stamp
 from space_centre_agent.prompts import load
 from space_centre_agent.xai_client import InvokeResult, XaiClient
 
@@ -128,11 +128,12 @@ def _lookup_ll2(api: InternalApiClient, value: str) -> dict[str, Any] | None:
     return result.body
 
 
-def _list_updated_since(api: InternalApiClient, cursor: str | None) -> list[dict[str, Any]]:
+def _list_updated_since(api: InternalApiClient, since: str) -> list[dict[str, Any]]:
+    """Our incremental window. `since` is always a timestamptz (cursor or 24h lookback)."""
     rows: list[dict[str, Any]] = []
     page_cursor: str | None = None
     while True:
-        result = api.get_launches(updated_since=cursor, cursor=page_cursor, limit=200)
+        result = api.get_launches(updated_since=since, cursor=page_cursor, limit=200)
         body = result.body
         items = body.get("items")
         if isinstance(items, list):
@@ -163,7 +164,7 @@ def _merge_candidates(
     records: list[dict[str, Any]],
     *,
     limit: int,
-) -> list[_Candidate]:
+) -> tuple[list[_Candidate], list[_Candidate]]:
     ours_by_ll2: dict[str, dict[str, Any]] = {}
     leftovers: list[dict[str, Any]] = []
     for row in our_rows:
@@ -206,7 +207,8 @@ def _merge_candidates(
                 last_updated=str(row.get("updated_at") or row.get("updatedAt") or "") or None,
             )
         )
-    return out[:limit]
+    out.sort(key=lambda item: (item.last_updated or "", item.ll2_value or ""))
+    return out[:limit], out[limit:]
 
 
 def _launch_context(detail: Mapping[str, Any], draft: Mapping[str, Any]) -> dict[str, Any]:
@@ -230,6 +232,20 @@ def _source_items(body: Mapping[str, Any]) -> list[dict[str, Any]]:
     if isinstance(items, list):
         return [item for item in items if isinstance(item, dict)]
     return []
+
+
+def _source_fingerprint(items: list[Mapping[str, Any]]) -> list[tuple[str, str, str, Any]]:
+    rows = [
+        (
+            str(item.get("url") or ""),
+            str(item.get("kind") or ""),
+            str(item.get("title") or ""),
+            item.get("weight"),
+        )
+        for item in items
+    ]
+    rows.sort()
+    return rows
 
 
 def _templates_for(family: Mapping[str, Any], config_slug: str | None) -> dict[str, Any] | None:
@@ -300,17 +316,26 @@ class DailyPipeline:
             started = self.api.start_run(date=self.date)
             run_id = str(started.body.get("id") or SYNTHETIC_RUN_ID)
             previous_cursor = _pick(started.body, "previousCursor", "previous_cursor")
+            if previous_cursor is None and not self.offline:
+                # dry-run start_run returns {}; read the last successful cursor
+                previous_cursor = self._previous_from_runs()
+            since = previous_cursor or lookback_cursor(self.now)
             our_rows: list[dict[str, Any]] = []
             if not self.offline:
-                our_rows = _list_updated_since(self.api, previous_cursor)
+                our_rows = _list_updated_since(self.api, since)
             delta = self.ll2.fetch_since(previous_cursor, now=self.now)
-            candidates = _merge_candidates(our_rows, delta.records, limit=self.limit)
-            last_processed: str | None = None
+            candidates, remainder = _merge_candidates(our_rows, delta.records, limit=self.limit)
+            succeeded: list[str] = []
+            failed: list[str] = []
             for candidate in candidates:
-                self._process(run_id, candidate, our_rows)
-                if candidate.last_updated:
-                    last_processed = candidate.last_updated
-            cursor = self._next_cursor(previous_cursor, delta, last_processed, len(candidates))
+                ok = self._process(run_id, candidate, our_rows)
+                stamp = candidate.last_updated
+                if stamp and ok:
+                    succeeded.append(stamp)
+                elif stamp:
+                    failed.append(stamp)
+            unprocessed = failed + [item.last_updated for item in remainder if item.last_updated]
+            cursor = self._next_cursor(previous_cursor, delta, succeeded, unprocessed)
             self.api.patch_run(
                 run_id,
                 {"status": "succeeded", "cursor": cursor, "counts": dict(self.counts)},
@@ -353,23 +378,36 @@ class DailyPipeline:
                 dry_run=dry_run,
             )
 
+    def _previous_from_runs(self) -> str | None:
+        try:
+            listed = self.api.list_runs(status="succeeded", limit=1)
+        except InternalApiHttpError:
+            return None
+        items = listed.body.get("items") or []
+        if not items or not isinstance(items[0], Mapping):
+            return None
+        return _pick(items[0], "cursor")
+
     def _next_cursor(
         self,
         previous: str | None,
         delta: Ll2Delta,
-        last_processed: str | None,
-        processed: int,
+        succeeded: list[str],
+        unprocessed: list[str],
     ) -> str | None:
-        # Limit or 429: only advance past rows we actually handled.
-        if last_processed and (not delta.complete or processed < len(delta.records)):
-            return last_processed
-        if last_processed:
-            return last_processed
+        # Never jump past a failed / not-yet-handled stamp. Sorted prefix + this
+        # barrier means a partial run retries from the first unfinished row.
+        if unprocessed:
+            barrier = min(unprocessed)
+            before = [stamp for stamp in succeeded if stamp < barrier]
+            return max(before) if before else previous
+        if succeeded:
+            return max(succeeded)
         if delta.complete:
             return utc_stamp(self.now)
         return previous
 
-    def _process(self, run_id: str, candidate: _Candidate, our_rows: list[dict[str, Any]]) -> None:
+    def _process(self, run_id: str, candidate: _Candidate, our_rows: list[dict[str, Any]]) -> bool:
         public_id = "unknown"
         try:
             record = candidate.record
@@ -382,9 +420,14 @@ class DailyPipeline:
                     candidate.our = lookup
                     if lookup is False:  # still ambiguous — skip
                         self.counts["errors"] += 1
-                        return
+                        return False
 
             retrieved_at = utc_stamp(self.now)
+            prior: dict[str, Any] | None = None
+            if lookup and not self.offline:
+                prior_id = str(_pick(lookup, "id", "publicId", "public_id", default=""))
+                if prior_id:
+                    prior = self._get_launch(prior_id, lookup)
             if record is not None:
                 draft = skeleton_draft(record, retrieved_at=retrieved_at)
                 if lookup:
@@ -410,16 +453,28 @@ class DailyPipeline:
                     "vehicle_config_slug": None,
                 }
             else:
-                return
+                return False
 
             status = str(_pick(detail, "status", default=draft["status"]))
             previous_status = str(_pick(lookup or {}, "status", default=status)) if lookup else None
-            self._maybe_extract(run_id, launch_id, public_id, detail, draft, record)
+            self._maybe_extract(
+                run_id, launch_id, public_id, detail, draft, record, existing=prior
+            )
             detail = self._get_launch(launch_id, detail)
-            stored_sources = self._maybe_sources(
+            stored_sources, sources_changed = self._maybe_sources(
                 run_id, launch_id, public_id, detail, draft, record, previous_status
             )
-            self._maybe_summarize(run_id, launch_id, public_id, detail, draft, record, stored_sources)
+            self._maybe_summarize(
+                run_id,
+                launch_id,
+                public_id,
+                detail,
+                draft,
+                record,
+                stored_sources,
+                previous_status=previous_status,
+                sources_changed=sources_changed,
+            )
             self.counts["launches_touched"] += 1
             logger.info(
                 json.dumps(
@@ -432,9 +487,11 @@ class DailyPipeline:
                     }
                 )
             )
+            return True
         except Exception:
             self.counts["errors"] += 1
             logger.exception("launch %s failed; continuing", public_id)
+            return False
 
     def _resolve_ambiguous(
         self,
@@ -513,14 +570,22 @@ class DailyPipeline:
         detail: Mapping[str, Any],
         draft: Mapping[str, Any],
         record: Mapping[str, Any] | None,
+        *,
+        existing: Mapping[str, Any] | None = None,
     ) -> None:
         if self.xai is None:
             return
-        stages = detail.get("stages") or []
-        existing_family = _pick(detail, "vehicle_family_id", default=None)
+        stored = existing or detail
+        stages = stored.get("stages") or []
+        existing_family = _pick(stored, "vehicle_family_id", default=None)
         family_id = draft.get("vehicle_family_id") or (ll2_family_id(record) if record else None)
+        existing_slug = _pick(stored, "vehicle_config_slug", default=None)
+        new_slug = draft.get("vehicle_config_slug") or (
+            ll2_config_slug(record) if record else None
+        )
         config_changed = bool(
-            family_id and existing_family and existing_family != family_id
+            (family_id and existing_family and existing_family != family_id)
+            or (existing_slug and new_slug and existing_slug != new_slug)
         )
         if stages and not config_changed:
             return
@@ -591,7 +656,7 @@ class DailyPipeline:
         draft: Mapping[str, Any],
         record: Mapping[str, Any] | None,
         previous_status: str | None,
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], bool]:
         stored: list[dict[str, Any]] = []
         if not self.offline:
             try:
@@ -602,9 +667,9 @@ class DailyPipeline:
         status = str(_pick(detail, "status", default=draft["status"]))
         entered_terminal = status in TERMINAL_STATUSES and previous_status not in TERMINAL_STATUSES
         if self.xai is None or record is None:
-            return stored
+            return stored, False
         if status not in FAILURE_STATUSES and not entered_terminal:
-            return stored
+            return stored, False
         prompt = load("find_primary_sources@active")
         retrieved = retrieved_source(record)
         invoked = self._invoke(
@@ -619,7 +684,7 @@ class DailyPipeline:
             },
         )
         if not invoked or not invoked.ok or not invoked.parsed:
-            return stored
+            return stored, False
         items = []
         for row in invoked.parsed.get("sources") or []:
             if not isinstance(row, Mapping) or not row.get("url"):
@@ -642,7 +707,8 @@ class DailyPipeline:
             prompt_tag=prompt.tag,
             launch_public_id=public_id,
         )
-        return _source_items(written.body) or items
+        written_items = _source_items(written.body) or items
+        return written_items, _source_fingerprint(stored) != _source_fingerprint(written_items)
 
     def _maybe_summarize(
         self,
@@ -653,6 +719,9 @@ class DailyPipeline:
         draft: Mapping[str, Any],
         record: Mapping[str, Any] | None,
         stored_sources: list[dict[str, Any]],
+        *,
+        previous_status: str | None,
+        sources_changed: bool,
     ) -> None:
         if self.xai is None:
             return
@@ -669,9 +738,11 @@ class DailyPipeline:
             prompt_hash=prompt.prompt_hash,
         )
         existing_hash = None
+        pending_review = False
         if not self.offline:
             try:
                 summary = self.api.get_summary(launch_id).body
+                pending_review = bool(summary.get("pendingReview"))
                 current = summary.get("summary") if isinstance(summary, Mapping) else None
                 if isinstance(current, Mapping):
                     existing_hash = current.get("input_hash")
@@ -681,6 +752,11 @@ class DailyPipeline:
                 if not _not_found(exc):
                     raise
         if existing_hash == current_hash:
+            return
+        # Failure drafts are not is_current, so GET hides their input_hash.
+        # pendingReview means a draft already exists unless input actually changed.
+        status_changed = previous_status is not None and previous_status != status
+        if pending_review and not sources_changed and not status_changed:
             return
         model_sources = retrieved or [
             {

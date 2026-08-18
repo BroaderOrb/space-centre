@@ -51,7 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=DEFAULT_LIMIT,
         metavar="N",
-        help=f"Max launches to process this run (default {DEFAULT_LIMIT}). Incremental only.",
+        help=(
+            f"Max launches this run (default {DEFAULT_LIMIT}). "
+            "A launch may use several xAI calls; this is not a call cap."
+        ),
     )
     parser.add_argument(
         "--date",

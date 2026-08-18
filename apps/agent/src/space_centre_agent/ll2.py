@@ -60,6 +60,11 @@ def utc_stamp(value: datetime) -> str:
     return value.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def lookback_cursor(now: datetime | None = None, lookback: timedelta = DEFAULT_LOOKBACK) -> str:
+    """Null-cursor window. Incremental only — never an unbounded catalog read."""
+    return utc_stamp((now or datetime.now(UTC)) - lookback)
+
+
 def find_ll2_fixtures_dir(start: Path | None = None) -> Path:
     env = os.environ.get(_FIXTURES_ENV)
     if env:
@@ -168,7 +173,7 @@ class Ll2Client:
         lookback: timedelta = DEFAULT_LOOKBACK,
     ) -> Ll2Delta:
         """Pull incremental changed + net pages since cursor. Max 3. Stop on 429."""
-        since = cursor or utc_stamp((now or datetime.now(UTC)) - lookback)
+        since = cursor or lookback_cursor(now, lookback)
         if self.fixtures_dir is not None:
             return self._fetch_fixtures(since)
         return self._fetch_live(since)

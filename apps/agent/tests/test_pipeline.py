@@ -108,6 +108,8 @@ class Catalog:
         self.by_ll2: dict[str, str] = {}
         self.sources: dict[str, list[dict[str, Any]]] = {}
         self.summaries: dict[str, dict[str, Any]] = {}
+        self.current_summaries: dict[str, dict[str, Any]] = {}
+        self.pending_review: dict[str, bool] = {}
         self.visuals: dict[str, dict[str, Any]] = {}
         self.vehicles: dict[str, dict[str, Any]] = {}
         self.invocations: list[dict[str, Any]] = []
@@ -117,6 +119,7 @@ class Catalog:
 
     def seed_launch(self, draft: dict[str, Any], *, stages: list[dict[str, Any]] | None = None) -> str:
         launch_id = _uuid(draft["public_id"])
+        existing = self.launches.get(launch_id)
         row = {
             "id": launch_id,
             "public_id": draft["public_id"],
@@ -125,20 +128,25 @@ class Catalog:
             "featured": False,
             "net": draft["net"],
             "net_precision": draft["net_precision"],
-            "updated_at": "2026-08-16T00:00:00Z",
+            "updated_at": (existing or {}).get("updated_at") or "2026-08-16T00:00:00Z",
             "name": draft["name"],
-            "vehicle_config_id": None,
-            "vehicle_family_id": draft.get("vehicle_family_id"),
+            "vehicle_config_id": (existing or {}).get("vehicle_config_id"),
+            "vehicle_family_id": draft.get("vehicle_family_id")
+            or (existing or {}).get("vehicle_family_id"),
+            "vehicle_config_slug": draft.get("vehicle_config_slug")
+            if draft.get("vehicle_config_slug") is not None
+            else (existing or {}).get("vehicle_config_slug"),
             "greyed": draft["status"] in {"scheduled", "tbd", "go", "hold"},
-            "stages": list(stages or []),
-            "external_ids": list(draft.get("external_ids") or []),
+            "stages": list(stages) if stages is not None else list((existing or {}).get("stages") or []),
+            "external_ids": list(draft.get("external_ids") or (existing or {}).get("external_ids") or []),
         }
         self.launches[launch_id] = row
         self.launches[draft["public_id"]] = row
         for ext in draft.get("external_ids") or []:
             if ext.get("system") == "ll2":
                 self.by_ll2[str(ext["value"])] = launch_id
-        self.sources[launch_id] = list(draft.get("sources") or [])
+        if launch_id not in self.sources:
+            self.sources[launch_id] = list(draft.get("sources") or [])
         return launch_id
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -151,6 +159,23 @@ class Catalog:
         if method == "POST" and path == "/v1/internal/agent/runs":
             self.runs.append({"id": RUN_ID, "status": "running"})
             return httpx.Response(200, json={"id": RUN_ID, "previousCursor": self.previous_cursor})
+
+        if method == "GET" and path == "/v1/internal/agent/runs":
+            if not self.previous_cursor:
+                return httpx.Response(200, json={"items": []})
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "id": RUN_ID,
+                            "status": "succeeded",
+                            "started_at": "2026-08-17T06:00:00Z",
+                            "cursor": self.previous_cursor,
+                        }
+                    ]
+                },
+            )
 
         if method == "GET" and path == "/v1/launches" and params.get("externalSystem") == "ll2":
             launch_id = self.by_ll2.get(params.get("externalValue", ""))
@@ -216,9 +241,14 @@ class Catalog:
 
         if path.startswith("/v1/launches/") and "/summary" in path and method == "GET":
             launch_id = self._resolve(path.split("/")[3])
-            return httpx.Response(
-                200, json={"summary": self.summaries.get(launch_id), "pendingReview": False}
-            )
+            stored = self.summaries.get(launch_id)
+            current = self.current_summaries.get(launch_id)
+            if current is None and stored and stored.get("is_current"):
+                current = stored
+            pending = bool(self.pending_review.get(launch_id))
+            if stored and stored.get("needs_review") and not stored.get("is_current"):
+                pending = True
+            return httpx.Response(200, json={"summary": current, "pendingReview": pending})
 
         if path.startswith("/v1/launches/") and "/visual" in path and method == "GET":
             launch_id = self._resolve(path.split("/")[3])
@@ -261,6 +291,10 @@ class Catalog:
             launch_id = self._resolve(path.split("/")[4])
             stored = {"id": _uuid("sum-" + launch_id), "launch_id": launch_id, **body}
             self.summaries[launch_id] = stored
+            if stored.get("is_current"):
+                self.current_summaries[launch_id] = stored
+            if stored.get("needs_review") and not stored.get("is_current"):
+                self.pending_review[launch_id] = True
             return httpx.Response(200, json=stored)
 
         if method == "PUT" and path.endswith("/sources"):
@@ -527,3 +561,140 @@ def test_offline_pipeline_uses_fixtures_without_api_reads() -> None:
     assert report.counts["launches_touched"] == 2
     assert report.counts["invocations"] == 0
     assert catalog.requests == []
+
+
+def _updated_since_values(requests: list[httpx.Request]) -> list[str]:
+    values = []
+    for req in requests:
+        if req.method != "GET" or req.url.path != "/v1/launches":
+            continue
+        since = req.url.params.get("updatedSince")
+        if since:
+            values.append(since)
+    return values
+
+
+def test_null_cursor_does_not_page_full_catalog() -> None:
+    catalog = Catalog()
+    catalog.previous_cursor = None
+    catalog.seed_launch(
+        {
+            "public_id": "sc-19610131-old",
+            "class": "orbital",
+            "status": "success",
+            "net": "1961-01-31T00:00:00Z",
+            "net_precision": "day",
+            "name": "Old catalog row",
+        }
+    )
+    old_id = _uuid("sc-19610131-old")
+    catalog.launches[old_id]["updated_at"] = "1961-01-31T00:00:00Z"
+    xai = FakeXai()
+    with _api(catalog) as api, _ll2() as ll2:
+        report = run_daily(api, ll2, xai, date=RUN_DATE, limit=50, now=NOW)
+    since_values = _updated_since_values(catalog.requests)
+    assert since_values
+    assert all(value == "2026-08-17T06:00:00Z" for value in since_values)
+    assert report.counts["launches_touched"] == 4
+    upserted = {
+        json.loads(req.content)["public_id"]
+        for req in catalog.requests
+        if req.method == "POST" and req.url.path == "/v1/internal/launches"
+    }
+    assert "sc-19610131-old" not in upserted
+
+
+def test_dry_run_reads_last_succeeded_cursor() -> None:
+    catalog = Catalog()
+    catalog.previous_cursor = "2026-08-17T06:00:00Z"
+    api = InternalApiClient(
+        dry_run=True,
+        transport=httpx.MockTransport(catalog.handle),
+        sleeper=lambda _s: None,
+    )
+    with api, _ll2() as ll2:
+        report = run_daily(api, ll2, FakeXai(), date=RUN_DATE, limit=1, now=NOW)
+    assert report.previous_cursor == "2026-08-17T06:00:00Z"
+    assert "2026-08-17T06:00:00Z" in _updated_since_values(catalog.requests)
+    assert any(
+        req.method == "GET" and req.url.path == "/v1/internal/agent/runs" for req in catalog.requests
+    )
+
+
+def test_failure_pending_review_skips_resummarize() -> None:
+    catalog = Catalog()
+    xai = FakeXai()
+    with _api(catalog) as api, _ll2() as ll2:
+        first = run_daily(api, ll2, xai, date=RUN_DATE, limit=50, now=NOW)
+        first_summaries = [tag for tag in xai.calls if tag.startswith("summarize_launch@")]
+        xai.calls.clear()
+        second = run_daily(api, ll2, xai, date=RUN_DATE, limit=50, now=NOW)
+    assert first.ok and second.ok
+    assert first_summaries
+    amos_id = catalog.by_ll2[AMOS_LL2]
+    assert catalog.pending_review.get(amos_id) is True
+    assert catalog.summaries[amos_id]["is_current"] is False
+    assert not any(tag.startswith("summarize_launch@") for tag in xai.calls)
+
+
+def test_cursor_does_not_advance_past_failed_row() -> None:
+    class FailSputnik(Catalog):
+        def handle(self, request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path == "/v1/internal/launches":
+                body = json.loads(request.content) if request.content else {}
+                if body.get("public_id") == "sc-19571004-sputnik-1":
+                    return httpx.Response(500, json={"error": "boom"})
+            return super().handle(request)
+
+    catalog = FailSputnik()
+    with _api(catalog) as api, _ll2() as ll2:
+        report = run_daily(api, ll2, FakeXai(), date=RUN_DATE, limit=50, now=NOW)
+    assert report.ok
+    assert report.cursor == "2026-08-17T06:00:00Z"
+    assert report.counts["errors"] >= 1
+
+
+def test_extract_when_vehicle_config_slug_changes() -> None:
+    catalog = Catalog()
+    existing = skeleton_draft(_sputnik_record(), retrieved_at="2026-08-16T00:00:00Z")
+    existing["vehicle_config_slug"] = "r-7-old"
+    catalog.seed_launch(
+        existing,
+        stages=[
+            {
+                "id": _uuid("s1"),
+                "launch_id": "x",
+                "stage_template_id": _uuid("t"),
+                "sort_order": 0,
+            }
+        ],
+    )
+    catalog.vehicles["r-7"] = {
+        "id": _uuid("veh-r7"),
+        "family_id": "r-7",
+        "display_name": "R-7",
+        "configs": [
+            {
+                "id": _uuid("cfg-r7"),
+                "vehicle_id": _uuid("veh-r7"),
+                "slug": "sputnik-8k71ps",
+                "display_name": "Sputnik 8K71PS",
+                "stage_templates": [
+                    {
+                        "id": _uuid("st-core"),
+                        "vehicle_config_id": _uuid("cfg-r7"),
+                        "key": "core",
+                        "role": "core",
+                        "count": 1,
+                        "recoverable": False,
+                        "draw_order": 0,
+                    }
+                ],
+            }
+        ],
+    }
+    xai = FakeXai()
+    with _api(catalog) as api, _ll2() as ll2:
+        report = run_daily(api, ll2, xai, date=RUN_DATE, limit=1, now=NOW)
+    assert report.ok
+    assert any(tag.startswith("extract_stages@") for tag in xai.calls)

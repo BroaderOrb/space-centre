@@ -15,6 +15,7 @@ from space_centre_agent.ll2 import (
     Ll2Client,
     MissingLl2KeyError,
     find_ll2_fixtures_dir,
+    lookback_cursor,
 )
 from space_centre_agent.xai_client import redact_secrets
 
@@ -33,6 +34,10 @@ def _queue_transport(responses: list[httpx.Response], captured: list[httpx.Reque
         return queue.pop(0)
 
     return httpx.MockTransport(handler)
+
+
+def test_null_cursor_lookback_is_24h() -> None:
+    assert lookback_cursor(NOW) == "2026-08-17T06:00:00Z"
 
 
 def test_missing_key_refuses_unless_offline_or_fixtures() -> None:

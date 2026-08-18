@@ -15,4 +15,4 @@ python -m agent --dry-run       # log intended writes; no POST
 python -m agent --limit 20      # cap launches this run (default 50)
 ```
 
-`--offline` replays `packages/fixtures/ll2` and does not need `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN`. `--dry-run` logs intended `/v1/internal` writes and does not POST. `--limit` bounds xAI cost. Historical backfill is not this job. Do not put a live key in CI. One LL2 quota (`LL2_API_KEY`).
+`--offline` replays `packages/fixtures/ll2` and does not need `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN`. `--dry-run` logs intended `/v1/internal` writes and does not POST. `--limit` is a launch cap (default 50), not an xAI-call cap — a new failure can invoke extract + sources + summarize. Historical backfill is not this job. Do not put a live key in CI. One LL2 quota (`LL2_API_KEY`).
