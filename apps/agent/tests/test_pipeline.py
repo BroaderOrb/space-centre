@@ -10,8 +10,8 @@ import pytest
 
 from space_centre_agent.api_client import InternalApiClient
 from space_centre_agent.draft import public_id_for, skeleton_draft
-from space_centre_agent.ll2 import Ll2Client, find_ll2_fixtures_dir
-from space_centre_agent.pipeline import run_daily, summary_input_hash
+from space_centre_agent.ll2 import Ll2Client, Ll2Delta, find_ll2_fixtures_dir
+from space_centre_agent.pipeline import DailyPipeline, run_daily, summary_input_hash
 from space_centre_agent.prompts import load
 from space_centre_agent.xai_client import InvokeResult
 
@@ -437,21 +437,41 @@ def test_extract_stages_when_graph_missing() -> None:
     assert catalog.visuals[sputnik_id]["family_id"] == "r-7"
 
 
+def test_next_cursor_uses_unprocessed_barrier() -> None:
+    pipe = object.__new__(DailyPipeline)
+    delta = Ll2Delta(complete=False)
+    assert pipe._next_cursor("prev", delta, ["T0"], ["T1"]) == "T1"
+    assert pipe._next_cursor("prev", delta, ["T1"], ["T1"]) == "prev"
+    assert pipe._next_cursor("prev", delta, [], ["T1"]) == "prev"
+
+
 def test_limit_is_incremental_and_advances_cursor() -> None:
     catalog = Catalog()
     xai = FakeXai()
     with _api(catalog) as api, _ll2() as ll2:
         first = run_daily(api, ll2, xai, date=RUN_DATE, limit=1, now=NOW)
-    assert first.ok
-    assert first.counts["launches_touched"] == 1
-    assert first.cursor == "2026-08-18T01:00:00Z"
-    upserts = [
-        req
-        for req in catalog.requests
-        if req.method == "POST" and req.url.path == "/v1/internal/launches"
-    ]
-    assert len(upserts) == 1
-    assert json.loads(upserts[0].content)["public_id"] == "sc-19571004-sputnik-1"
+        first_ids = [
+            json.loads(req.content)["public_id"]
+            for req in catalog.requests
+            if req.method == "POST" and req.url.path == "/v1/internal/launches"
+        ]
+        assert first.ok
+        assert first.counts["launches_touched"] == 1
+        assert first_ids == ["sc-19571004-sputnik-1"]
+        # Inclusive fetch: cursor is Amos's stamp so Sputnik is not pulled again.
+        assert first.cursor == "2026-08-18T02:00:00Z"
+
+        catalog.previous_cursor = first.cursor
+        catalog.requests.clear()
+        second = run_daily(api, ll2, xai, date=RUN_DATE, limit=1, now=NOW)
+        second_ids = [
+            json.loads(req.content)["public_id"]
+            for req in catalog.requests
+            if req.method == "POST" and req.url.path == "/v1/internal/launches"
+        ]
+    assert second.ok
+    assert second.counts["launches_touched"] == 1
+    assert second_ids == ["sc-20160901-amos-6"]
 
 
 def test_rerun_reuses_idempotency_keys() -> None:

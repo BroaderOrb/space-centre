@@ -395,12 +395,14 @@ class DailyPipeline:
         succeeded: list[str],
         unprocessed: list[str],
     ) -> str | None:
-        # Never jump past a failed / not-yet-handled stamp. Sorted prefix + this
-        # barrier means a partial run retries from the first unfinished row.
+        # Fetch is inclusive (>=). Persist the first unfinished stamp so the
+        # next run drops the completed prefix; last-success would refill --limit.
+        # Keep previous only when nothing before the barrier succeeded.
         if unprocessed:
             barrier = min(unprocessed)
-            before = [stamp for stamp in succeeded if stamp < barrier]
-            return max(before) if before else previous
+            if any(stamp < barrier for stamp in succeeded):
+                return barrier
+            return previous
         if succeeded:
             return max(succeeded)
         if delta.complete:
