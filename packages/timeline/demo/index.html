@@ -34,14 +34,14 @@
       } from '../dist/index.js';
 
       const [indexJson, familiesJson] = await Promise.all([
-        fetch('../../../fixtures/synthetic/launches-50.json').then((r) => r.json()),
-        fetch('../../../visual-spec/gen/families.json').then((r) => r.json()),
+        fetch('/packages/fixtures/synthetic/launches-50.json').then((r) => r.json()),
+        fetch('/packages/visual-spec/gen/families.json').then((r) => r.json()),
       ]);
 
       await mountTimeline(document.getElementById('rail'), {
         index: parseTimelineIndex(indexJson),
         families: parseFamiliesMap(familiesJson),
-        assetBase: '../../../visual-spec/assets',
+        assetBase: '/packages/visual-spec/assets',
       });
     </script>
   </body>

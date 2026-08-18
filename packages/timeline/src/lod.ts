@@ -1,4 +1,7 @@
-import type { AssetRef, LodLevel, VehicleVisualSpec } from '@space-centre/visual-spec';
+import type { AssetRef, FamiliesMap, LodLevel, VehicleVisualSpec } from '@space-centre/visual-spec';
+
+import type { RailLaunch, RailMark } from './types.js';
+import { GENERIC_FAMILY_ID, resolveFamily } from './visual.js';
 
 /** Distant rail: family glyph at ~8–16 px wide. */
 export const DEFAULT_GLYPH_WIDTH = 12;
@@ -22,6 +25,25 @@ export function assetRefForLod(
   lod: LodLevel,
 ): AssetRef {
   return spec.lod[lod];
+}
+
+/**
+ * Stack / label marks use synthetic ids (`year-2025-stack-0`), not publicIds.
+ * They always take the `_generic` glyph; item marks follow launch LOD.
+ */
+export function markLodAsset(
+  mark: Pick<RailMark, 'kind'>,
+  launch: RailLaunch | undefined,
+  families: FamiliesMap,
+  ctx: LodContext,
+): { ref: AssetRef; lod: LodLevel; greyed: boolean } {
+  if (mark.kind !== 'item' || !launch) {
+    const spec = resolveFamily(families, GENERIC_FAMILY_ID);
+    return { ref: assetRefForLod(spec, 'glyph'), lod: 'glyph', greyed: false };
+  }
+  const spec = resolveFamily(families, launch.familyId);
+  const lod = lodForView(ctx);
+  return { ref: assetRefForLod(spec, lod), lod, greyed: launch.greyed };
 }
 
 export function lodTargetWidth(lod: LodLevel): number {

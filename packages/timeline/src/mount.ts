@@ -8,7 +8,7 @@ import {
   Text,
   Texture,
 } from 'pixi.js';
-import type { FamiliesMap, LodLevel } from '@space-centre/visual-spec';
+import type { FamiliesMap } from '@space-centre/visual-spec';
 
 import { createScheduledCardEl, renderScheduledCard } from './card.js';
 import { clusterYears, railMarks } from './cluster.js';
@@ -23,11 +23,10 @@ import {
   layoutTimeline,
 } from './layout.js';
 import {
-  assetRefForLod,
   DEFAULT_GLYPH_WIDTH,
-  lodForView,
   lodSpriteLayout,
   lodTargetWidth,
+  markLodAsset,
 } from './lod.js';
 import { createPool } from './pool.js';
 import type {
@@ -40,7 +39,12 @@ import type {
   TimelineHandle,
   TimelineLayout,
 } from './types.js';
-import { LOD_LEVELS, resolveAssetUrl, resolveFamily } from './visual.js';
+import {
+  GENERIC_FAMILY_ID,
+  LOD_LEVELS,
+  resolveAssetUrl,
+  resolveFamily,
+} from './visual.js';
 
 const DEFAULT_DUMMY_COUNT = 40;
 const SPRITE_WIDTH = 6;
@@ -115,12 +119,10 @@ export async function mountTimeline(
     itemWidth: markWidth,
   });
 
+  const familyIds = new Set([...launches.values()].map((l) => l.familyId));
+  familyIds.add(GENERIC_FAMILY_ID);
   const textures = families
-    ? await loadFamilyTextures(
-        families,
-        new Set([...launches.values()].map((l) => l.familyId)),
-        options.assetBase,
-      )
+    ? await loadFamilyTextures(families, familyIds, options.assetBase)
     : new Map<string, Texture>();
 
   if (getComputedStyle(el).position === 'static') {
@@ -207,15 +209,9 @@ export async function mountTimeline(
   let hoverId: string | null = null;
   let selection: ScheduledCard | null = null;
 
-  const launchLod = (launch: RailLaunch | undefined): LodLevel =>
-    lodForView({
-      pixelsPerYear,
-      focused: launch !== undefined && (launch.id === focusedId || launch.id === hoverId),
-    });
-
   const applyVisual = (sprite: Sprite, mark: RailMark): void => {
     const launch = launches.get(mark.id);
-    if (!families || !launch) {
+    if (!families) {
       sprite.texture = Texture.WHITE;
       sprite.tint = launch?.greyed ? GREYED_TINT : SPRITE_TINT;
       sprite.alpha = launch?.greyed ? 0.55 : 1;
@@ -225,17 +221,18 @@ export async function mountTimeline(
       return;
     }
 
-    const spec = resolveFamily(families, launch.familyId);
-    const lod = mark.kind === 'item' ? launchLod(launch) : 'glyph';
-    const ref = assetRefForLod(spec, lod);
-    const texture = textures.get(ref.id) ?? Texture.WHITE;
-    const box = lodSpriteLayout(ref, lodTargetWidth(lod));
+    const visual = markLodAsset(mark, launch, families, {
+      pixelsPerYear,
+      focused: launch !== undefined && (launch.id === focusedId || launch.id === hoverId),
+    });
+    const texture = textures.get(visual.ref.id) ?? Texture.WHITE;
+    const box = lodSpriteLayout(visual.ref, lodTargetWidth(visual.lod));
     sprite.texture = texture;
     sprite.width = box.width;
     sprite.height = box.height;
     sprite.anchor.set(box.anchorX, box.anchorY);
-    sprite.tint = launch.greyed ? GREYED_TINT : 0xffffff;
-    sprite.alpha = launch.greyed ? 0.55 : 1;
+    sprite.tint = visual.greyed ? GREYED_TINT : 0xffffff;
+    sprite.alpha = visual.greyed ? 0.55 : 1;
   };
 
   const syncMark = (mark: RailMark): void => {

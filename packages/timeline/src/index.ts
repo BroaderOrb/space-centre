@@ -39,6 +39,7 @@ export {
   lodForView,
   lodSpriteLayout,
   lodTargetWidth,
+  markLodAsset,
   SILHOUETTE_PIXELS_PER_YEAR,
 } from './lod.js';
 export { mountTimeline } from './mount.js';

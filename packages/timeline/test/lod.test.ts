@@ -10,6 +10,7 @@ import {
   lodForView,
   lodSpriteLayout,
   lodTargetWidth,
+  markLodAsset,
   SILHOUETTE_PIXELS_PER_YEAR,
 } from '../dist/lod.js';
 import {
@@ -79,6 +80,36 @@ describe('LOD swap', () => {
     const families = loadFamilies();
     const spec = resolveFamily(families, 'not-a-family');
     assert.equal(spec.familyId, GENERIC_FAMILY_ID);
+  });
+
+  it('year-stack marks use the _generic glyph, not a launch id lookup', () => {
+    const families = loadFamilies();
+    const launch = loadSyntheticIndex(
+      JSON.parse(
+        readFileSync(join(root, 'fixtures/synthetic/launches-50.json'), 'utf8'),
+      ),
+    )[0];
+    assert.ok(launch);
+
+    const stack = markLodAsset(
+      { kind: 'stack' },
+      launch,
+      families,
+      { pixelsPerYear: 96, focused: true },
+    );
+    assert.equal(stack.lod, 'glyph');
+    assert.equal(stack.ref.id, '_generic/glyph');
+    assert.equal(stack.ref.src, '/assets/visual/_generic/glyph.svg');
+    assert.equal(stack.greyed, false);
+
+    const item = markLodAsset(
+      { kind: 'item' },
+      launch,
+      families,
+      { pixelsPerYear: 96, focused: true },
+    );
+    assert.equal(item.lod, 'detailed');
+    assert.equal(item.ref.id, '_generic/detailed');
   });
 
   it('binds every synthetic-50 launch through _generic LOD assets', () => {
