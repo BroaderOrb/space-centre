@@ -2,16 +2,23 @@
 
 Fly.io + Docker.
 
-<<<<<<< HEAD
-- `fly/api` — `space-centre-api` (HTTP + static SPA)
+- `fly/api` — `space-centre-api` (HTTP + static SPA). Public `[http_service]` → `:8080` public-only. Full app listens on `:8081` for 6PN / `fly proxy` only (not a Fly Proxy service — public and Flycast IPs share one port map).
 - `fly/agent` — `space-centre-agent` scheduled Machine (`daily` interval bucket, not 06:00)
 - `docker/` — API and Agent images
 
-## Agent (files only)
+## API
 
-`infra/fly/agent/fly.toml` and `infra/docker/agent.Dockerfile` land the image and Machine config. Do not deploy from this PR.
+Deploy from the repo root:
 
-Apply later from the repository root (`daily` schedule + `[env]` + repo-root Dockerfile path):
+```text
+fly deploy . -c infra/fly/api/fly.toml
+```
+
+## Agent
+
+`infra/fly/agent/fly.toml` and `infra/docker/agent.Dockerfile` land the image and Machine config.
+
+Apply from the repository root (`daily` schedule + `[env]` + repo-root Dockerfile path):
 
 ```text
 fly deploy --config infra/fly/agent/fly.toml --dockerfile infra/docker/agent.Dockerfile --ha=false
@@ -29,14 +36,3 @@ Secrets (`fly secrets set` on `space-centre-agent`; names only, never values):
 - `XAI_API_KEY`
 - `LL2_API_KEY`
 - `SC_SERVICE_TOKEN`
-=======
-- `fly/api` — `space-centre-api` (HTTP + static SPA). Public `[http_service]` → `:8080` public-only. Full app listens on `:8081` for 6PN / `fly proxy` only (not a Fly Proxy service — public and Flycast IPs share one port map).
-- `fly/agent` — `space-centre-agent` scheduled Machine
-- `docker/` — API and Agent images
-
-Deploy the API from the repo root:
-
-```text
-fly deploy . -c infra/fly/api/fly.toml
-```
->>>>>>> c8cedcafb4bdbd1a7f1339faae70b62a9a8ebf88
