@@ -101,6 +101,7 @@ export default defineConfig(({ mode }) => {
         '/v1': API,
         '/assets': API,
         '/openapi.json': API,
+        '/docs': API,
       },
     },
   };
