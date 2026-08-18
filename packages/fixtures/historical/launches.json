@@ -1153,19 +1153,19 @@
       ],
       "payload_groups": [
         {
-          "name": "Dragon C1",
+          "name": "Dragon Qualification Unit",
           "count": 1,
           "destination": "leo",
           "is_primary": true,
           "sort_order": 0,
-          "kind": "cargo",
+          "kind": "test",
           "operator": "SpaceX"
         }
       ],
       "sources": [
         {
           "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2010-026A",
-          "title": "NSSDCA Master Catalog: Dragon C1 (2010-026A)",
+          "title": "NSSDCA Master Catalog: Dragon Qualification Unit (2010-026A)",
           "kind": "structured_catalog",
           "weight": 50,
           "retrieved_at": "2026-08-18T00:00:00Z"
@@ -1361,7 +1361,7 @@
         {
           "name": "Tesla Roadster",
           "count": 1,
-          "destination": "heo",
+          "destination": "interplanetary",
           "is_primary": true,
           "sort_order": 0,
           "kind": "test",
@@ -1531,7 +1531,7 @@
           "stage_key": "core",
           "attempted": true,
           "method": "asds",
-          "location": "JRTI",
+          "location": "OCISLY",
           "outcome": "landed"
         }
       ],
