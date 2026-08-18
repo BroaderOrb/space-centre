@@ -26,11 +26,14 @@ pnpm --filter @space-centre/api dev
 - `GET /v1/health` — liveness, does not touch Postgres
 - `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
+- `GET /docs` — Scalar site; reads `/openapi.json` (committed YAML, not a Hono emit)
+- `GET /assets/visual/{familyId}/{lod}.{svg|png}` — bytes from `packages/visual-spec/assets` (`_generic` stub if PR-004 is late)
 - `POST/GET /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke` — HMAC keys (admin scope)
+- `GET /v1/admin/agent/runs` — admin debug list (`?status=&limit=`)
 - public catalog: `GET /v1/timeline/index`, `GET /v1/timeline`, `GET /v1/launches*`, `GET /v1/vehicles*`
 - writers (`launches:write`): `POST/PATCH /v1/internal/launches`, visual, sources, summary, prune
 - admin: `:batch` (409 `agent_live` when `AGENT_WRITES_ENABLED`), merge, summary approve
-- Agent run/invocation routes — `501 { "error": "not_implemented" }` until PR-B07
+- Agent run/invocation **writes** — `501 { "error": "not_implemented" }` until PR-B07
 
 ```text
 just postgres

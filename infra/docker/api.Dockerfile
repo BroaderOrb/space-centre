@@ -17,6 +17,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 # Committed spec only — Hono does not emit OpenAPI.
 ENV OPENAPI_YAML_PATH=/app/packages/contracts/openapi/v1.yaml
+ENV VISUAL_SPEC_ASSETS_DIR=/app/packages/visual-spec/assets
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json ./apps/api/
@@ -24,5 +25,6 @@ COPY packages/contracts/package.json ./packages/contracts/
 RUN pnpm install --frozen-lockfile --filter @space-centre/api... --prod
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY packages/contracts/openapi ./packages/contracts/openapi
+COPY packages/visual-spec ./packages/visual-spec
 EXPOSE 8080 8081
 CMD ["node", "apps/api/dist/index.js"]

@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { mountAdminAgentRunRoutes } from "./agent-run-routes.js";
+import { defaultAgentRunStore, type AgentRunStore } from "./agent-runs.js";
 import { createGate, type AuthRuntime } from "./auth.js";
 import { defaultCatalogStore } from "./catalog-db.js";
 import type { CatalogStore } from "./catalog-store.js";
 import { getDatabaseUrl, pingPostgres } from "./db/client.js";
+import { mountDocs } from "./docs.js";
 import {
   createDrizzleIdempotencyStore,
   createMemoryIdempotencyStore,
@@ -20,6 +23,7 @@ import {
   createUsageRecorder,
   type UsageStore,
 } from "./usage.js";
+import { mountVisualAssets } from "./visual-assets.js";
 import { loadVisualFamilies, type FamilySpec } from "./visual-spec.js";
 import { mountCatalogWriterRoutes } from "./write-routes.js";
 
@@ -29,7 +33,8 @@ import { mountCatalogWriterRoutes } from "./write-routes.js";
  *   (404, not 401) so a stolen public hostname cannot reach writers.
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
- * Catalog reads/writes are real. Agent run/invocation routes stay 501 (PR-B07).
+ * Catalog reads/writes are real. Admin GET /v1/admin/agent/runs is real.
+ * Internal agent run/invocation writes stay 501 (PR-B07).
  * Hono does not emit a spec.
  */
 
@@ -45,6 +50,8 @@ export type AppOptions = {
   usageStore?: UsageStore;
   idempotencyStore?: IdempotencyStore;
   visualFamilies?: Map<string, FamilySpec>;
+  visualAssetsDir?: string | null;
+  agentRunStore?: AgentRunStore;
   agentWritesEnabled?: boolean;
 };
 
@@ -56,7 +63,7 @@ const PLACEHOLDER_HTML = `<!doctype html>
   </head>
   <body>
     <p>Space Centre</p>
-    <p><a href="/v1/health">/v1/health</a> · <a href="/openapi.json">/openapi.json</a></p>
+    <p><a href="/v1/health">/v1/health</a> · <a href="/openapi.json">/openapi.json</a> · <a href="/docs">/docs</a></p>
   </body>
 </html>
 `;
@@ -86,7 +93,7 @@ function defaultIdempotencyStore(): IdempotencyStore {
   return getDatabaseUrl() ? createDrizzleIdempotencyStore() : createMemoryIdempotencyStore();
 }
 
-/** Public catalog, health, spec, and site placeholder. */
+/** Public catalog, health, spec, docs, visual assets, and site placeholder. */
 export function mountPublicRoutes(
   app: Hono,
   openapi: unknown,
@@ -111,9 +118,8 @@ export function mountPublicRoutes(
     }
     return c.json({ status: "ok" });
   });
-  app.get("/docs", stub);
-  app.get("/docs/*", stub);
-  app.get("/assets/visual/*", stub);
+  mountDocs(app);
+  mountVisualAssets(app, options.visualAssetsDir);
 
   mountCatalogPublicRoutes(app, {
     catalog: resolvedCatalog,
@@ -122,7 +128,7 @@ export function mountPublicRoutes(
   });
 }
 
-/** Writer + remaining admin stubs from the committed OpenAPI. */
+/** Writer + admin agent-run reads. Internal agent writes stay stubbed (PR-B07). */
 export function mountWriterRoutes(
   app: Hono,
   deps?: {
@@ -131,18 +137,18 @@ export function mountWriterRoutes(
     usage: UsageStore;
     now: () => Date;
     agentWritesEnabled: boolean;
+    agentRuns: AgentRunStore;
   },
 ): void {
   if (deps) {
     mountCatalogWriterRoutes(app, deps);
+    mountAdminAgentRunRoutes(app, deps.agentRuns);
   }
 
   app.post("/v1/internal/agent/runs", stub);
   app.get("/v1/internal/agent/runs", stub);
   app.patch("/v1/internal/agent/runs/:id", stub);
   app.post("/v1/internal/agent/invocations", stub);
-
-  app.get("/v1/admin/agent/runs", stub);
 }
 
 function assemble(
@@ -155,6 +161,7 @@ function assemble(
   const usage = options.usageStore ?? defaultUsageStore();
   const idempotency = options.idempotencyStore ?? defaultIdempotencyStore();
   const families = options.visualFamilies ?? loadVisualFamilies();
+  const agentRuns = options.agentRunStore ?? defaultAgentRunStore();
   const agentWritesEnabled =
     options.agentWritesEnabled ?? parseEnvFlag(process.env.AGENT_WRITES_ENABLED);
 
@@ -170,6 +177,7 @@ function assemble(
       usage,
       now: runtime.now,
       agentWritesEnabled,
+      agentRuns,
     });
   } else {
     app.all("/v1/internal/*", notFound);
