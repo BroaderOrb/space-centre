@@ -24,6 +24,8 @@ _DIRECTIVE_LINE = (
 
 _UNTRUSTED_LIST_KEYS = ("sources", "ll2_delta")
 _UNTRUSTED_TEXT_KEYS = ("flight_notes",)
+# Retrieved text must not be able to close or open the wrapper we add.
+_SOURCE_DELIMITER = re.compile(r"</?SOURCE", re.IGNORECASE)
 
 
 def is_directive_line(line: str) -> bool:
@@ -40,8 +42,13 @@ def _escape_attr(value: str) -> str:
     return value.replace("&", "&amp;").replace('"', "&quot;")
 
 
+def neutralize_source_delimiters(text: str) -> str:
+    """Keep literal SOURCE tags from closing the untrusted wrapper."""
+    return _SOURCE_DELIMITER.sub(lambda m: "&lt;" + m.group(0)[1:], text)
+
+
 def wrap_source(source_id: str, text: str) -> str:
-    cleaned = strip_directive_lines(text)
+    cleaned = neutralize_source_delimiters(strip_directive_lines(text))
     return f'<SOURCE id="{_escape_attr(source_id)}">\n{cleaned}\n</SOURCE>'
 
 
