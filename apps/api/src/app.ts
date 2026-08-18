@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { pingPostgres } from "./db/client.js";
 
 /**
  * Two Hono trees (architecture Decision 10):
@@ -7,9 +8,15 @@ import type { Context } from "hono";
  *   (404, not 401) so a stolen public hostname cannot reach writers.
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
- * Handlers here are 501 stubs except health, openapi, and GET /.
+ * Handlers here are 501 stubs except health, ready, openapi, and GET /.
  * Hono does not emit a spec.
  */
+
+export type ReadyCheck = () => Promise<boolean>;
+
+export type AppOptions = {
+  readyCheck?: ReadyCheck;
+};
 
 const PLACEHOLDER_HTML = `<!doctype html>
 <html lang="en">
@@ -33,12 +40,24 @@ function notFound(c: Context) {
 }
 
 /** Public catalog, health, spec, and site placeholder. */
-export function mountPublicRoutes(app: Hono, openapi: unknown): void {
+export function mountPublicRoutes(
+  app: Hono,
+  openapi: unknown,
+  options: AppOptions = {},
+): void {
+  const readyCheck = options.readyCheck ?? pingPostgres;
+
   app.get("/", (c) => c.html(PLACEHOLDER_HTML));
   app.get("/openapi.json", (c) => c.json(openapi));
   app.get("/v1/health", (c) => c.json({ status: "ok" }));
 
-  app.get("/v1/ready", stub);
+  app.get("/v1/ready", async (c) => {
+    const ok = await readyCheck();
+    if (!ok) {
+      return c.json({ status: "not_ready" }, 503);
+    }
+    return c.json({ status: "ok" });
+  });
   app.get("/docs", stub);
   app.get("/docs/*", stub);
   app.get("/assets/visual/*", stub);
@@ -85,9 +104,9 @@ export function mountWriterRoutes(app: Hono): void {
   app.get("/v1/admin/agent/runs", stub);
 }
 
-export function createPublicApp(openapi: unknown): Hono {
+export function createPublicApp(openapi: unknown, options: AppOptions = {}): Hono {
   const app = new Hono();
-  mountPublicRoutes(app, openapi);
+  mountPublicRoutes(app, openapi, options);
   // Not bound: 404 rather than 401 so existence of writers is not leaked as auth.
   app.all("/v1/internal/*", notFound);
   app.all("/v1/admin/*", notFound);
@@ -95,9 +114,9 @@ export function createPublicApp(openapi: unknown): Hono {
   return app;
 }
 
-export function createFullApp(openapi: unknown): Hono {
+export function createFullApp(openapi: unknown, options: AppOptions = {}): Hono {
   const app = new Hono();
-  mountPublicRoutes(app, openapi);
+  mountPublicRoutes(app, openapi, options);
   mountWriterRoutes(app);
   app.notFound(notFound);
   return app;

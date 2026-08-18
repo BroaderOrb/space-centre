@@ -40,7 +40,7 @@ just postgres     # Docker Postgres 16
 just api          # Hono on 127.0.0.1:8080 (all routes; no DB required)
 ```
 
-`just seed` / `just migrate` land with later Track B PRs. Python never opens Postgres.
+`just migrate` applies Drizzle SQL in `apps/api` to Compose Postgres. `just seed` lands with a later Track B PR. Python never opens Postgres.
 
 ## Conventions
 

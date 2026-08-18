@@ -57,6 +57,26 @@ describe("two Hono trees", () => {
     }
   });
 
+  it("GET /v1/ready is 503 without Postgres and does not affect health", async () => {
+    assert.equal(process.env.DATABASE_URL, undefined);
+    for (const app of [publicApp, fullApp]) {
+      const ready = await jsonRequest(app, "GET", "/v1/ready");
+      assert.equal(ready.status, 503);
+      assert.deepEqual(ready.body, { status: "not_ready" });
+
+      const health = await jsonRequest(app, "GET", "/v1/health");
+      assert.equal(health.status, 200);
+      assert.deepEqual(health.body, { status: "ok" });
+    }
+  });
+
+  it("GET /v1/ready is 200 when SELECT 1 succeeds", async () => {
+    const app = createFullApp(spec, { readyCheck: async () => true });
+    const { status, body } = await jsonRequest(app, "GET", "/v1/ready");
+    assert.equal(status, 200);
+    assert.deepEqual(body, { status: "ok" });
+  });
+
   it("GET /openapi.json is the committed YAML, not a Hono emit", async () => {
     const committed = spec as OpenApiDoc;
     const { status, body } = await jsonRequest(fullApp, "GET", "/openapi.json");

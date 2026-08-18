@@ -8,15 +8,20 @@
     "start": "node dist/index.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test src/app.test.ts"
+    "test": "tsx --test src/app.test.ts src/db/schema.test.ts",
+    "migrate": "tsx src/db/migrate.ts",
+    "drizzle:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",
+    "drizzle-orm": "0.44.7",
     "hono": "^4.9.6",
+    "postgres": "3.4.7",
     "yaml": "^2.8.1"
   },
   "devDependencies": {
     "@types/node": "^22.15.3",
+    "drizzle-kit": "0.31.6",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3"
   }

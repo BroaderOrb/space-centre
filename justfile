@@ -14,8 +14,9 @@ generate:
 check-gen:
     pnpm --filter @space-centre/contracts check-gen
 
+# Drizzle SQL in apps/api. Python never runs this.
 migrate:
-    @echo "migrate: apps/api Drizzle (PR-B02)"
+    pnpm --filter @space-centre/api migrate
 
 seed:
     @echo "seed: apps/api loads packages/fixtures (PR-B03). Python never opens Postgres."

@@ -16,7 +16,7 @@ Fly Proxy gives every IP (public and Flycast) the same port map. Publishing `:80
 
 `NODE_ENV=production` or `FLY_APP_NAME` (or `SC_LISTEN=dual`) starts both ports. Local default is one process.
 
-## Run (no Postgres)
+## Run (no Postgres required for health/openapi)
 
 ```text
 pnpm --filter @space-centre/api dev
@@ -24,8 +24,16 @@ pnpm --filter @space-centre/api dev
 
 - `GET /` — static placeholder (SPA later)
 - `GET /v1/health` — liveness, does not touch Postgres
+- `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
 - every other OpenAPI path — `501 { "error": "not_implemented" }` until later Track B PRs
+
+```text
+just postgres
+just migrate
+```
+
+Migrations are Drizzle SQL in `src/db/migrations`. Python never runs them.
 
 Hono does not emit a spec. Deploy: `fly deploy . -c infra/fly/api/fly.toml` from the repo root.
 
