@@ -4,7 +4,7 @@ Daily job on Fly.io (`space-centre-agent` scheduled Machine, `daily` bucket). Us
 
 Talks only to `SC_API_BASE` (prod: `http://space-centre-api.internal:8081`). 6PN `.internal` is IPv6-only; use `http://`, never `https://`. No `DATABASE_URL`. Idempotent. Incremental.
 
-Fly secrets (names only): `XAI_API_KEY`, `LL2_API_KEY`, `SC_SERVICE_TOKEN`. `AGENT_WRITES_ENABLED` starts `false`.
+Fly secrets (names only): `XAI_API_KEY`, `LL2_API_KEY`, `SC_SERVICE_TOKEN`. Falsey `AGENT_WRITES_ENABLED` dry-runs `python -m agent` (no POST). The API flag is separate (`:batch` `409 agent_live`).
 
 Default model: `grok-4.6`.
 

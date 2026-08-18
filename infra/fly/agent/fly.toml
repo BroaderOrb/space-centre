@@ -1,12 +1,13 @@
 # space-centre-agent — Fly scheduled Machine (files only; do not deploy from this PR).
 #
 # Schedule is the Machine `daily` interval bucket, not a wall-clock minute.
-# Do not invent 06:00 UTC. Apply when creating/updating the Machine:
-#   fly machine run --schedule=daily --restart=no
-#   fly machine update --schedule=daily
+# Do not invent 06:00 UTC.
 #
-# Build from the repository root so apps/ and packages/ are in the Docker context:
-#   fly deploy --config infra/fly/agent/fly.toml --dockerfile infra/docker/agent.Dockerfile
+# Apply from the repository root so the Docker context includes apps/ and packages/:
+#   fly deploy --config infra/fly/agent/fly.toml --dockerfile infra/docker/agent.Dockerfile --ha=false
+#   fly machine update --schedule=daily
+# `fly deploy` applies [env]. Do not use bare `fly machine run` — it ignores [env]
+# unless every value is passed with --env, and it cannot see this dockerfile path.
 #
 # No [[services]] / [http_service]: this process is not an HTTP app.
 # Restarts are off — a failed run exits 1; the next daily start continues from the last good cursor.
@@ -15,10 +16,11 @@ app = "space-centre-agent"
 primary_region = "iad"
 
 [build]
-  dockerfile = "../../docker/agent.Dockerfile"
+  dockerfile = "infra/docker/agent.Dockerfile"
 
 [env]
-  # API write gate starts off. Flip to true in E05 after the first reviewed dry-run.
+  # Agent dry-run gate. Falsey ⇒ `python -m agent` logs writes and does not POST.
+  # space-centre-api keeps its own copy for the :batch 409 agent_live gate.
   AGENT_WRITES_ENABLED = "false"
   # 6PN .internal is IPv6-only (inet6). No TLS terminator — http://, never https://.
   # :8081 is the API's full-app listener (public + internal). Do not use a second base URL.

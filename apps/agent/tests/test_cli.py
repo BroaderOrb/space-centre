@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from space_centre_agent.cli import main
+from space_centre_agent.cli import main, writes_enabled
 from space_centre_agent.pipeline import RunReport
 
 
@@ -22,6 +22,7 @@ def test_refuses_to_start_without_service_token(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
+    monkeypatch.setenv("AGENT_WRITES_ENABLED", "true")
     monkeypatch.delenv("SC_SERVICE_TOKEN", raising=False)
     assert main([]) == 1
     err = capsys.readouterr().err
@@ -116,3 +117,69 @@ def test_backfill_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
 def test_limit_must_be_positive(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--offline", "--limit", "0"]) == 2
     assert "--limit" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("raw", ["false", "0", "off", "no", ""])
+def test_writes_enabled_falsey(raw: str) -> None:
+    assert writes_enabled(raw) is False
+
+
+@pytest.mark.parametrize("raw", ["true", "1", "on", "yes"])
+def test_writes_enabled_truthy(raw: str) -> None:
+    assert writes_enabled(raw) is True
+
+
+def test_writes_enabled_unset_is_live() -> None:
+    assert writes_enabled(None) is True
+
+
+def test_falsey_writes_flag_is_dry_run_even_with_token(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
+    monkeypatch.setenv("SC_SERVICE_TOKEN", "sc_test_ab12cd34ef56gh78ij90kl")
+    monkeypatch.setenv("LL2_API_KEY", "ll2-live-looking-key-value")
+    monkeypatch.setenv("AGENT_WRITES_ENABLED", "false")
+    seen: dict[str, bool] = {}
+
+    def _fake_run(api, *_args, **_kwargs):
+        seen["dry_run"] = bool(api._dry_run)
+        return RunReport(
+            ok=True,
+            run_id="33333333-3333-4333-8333-333333333333",
+            previous_cursor=None,
+            cursor=None,
+            limit=50,
+            dry_run=True,
+        )
+
+    monkeypatch.setattr("space_centre_agent.cli.run_daily", _fake_run)
+    assert main(["--date", "2026-08-18"]) == 0
+    assert seen["dry_run"] is True
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["dry_run"] is True
+
+
+def test_falsey_writes_flag_starts_without_service_token(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
+    monkeypatch.setenv("LL2_API_KEY", "ll2-live-looking-key-value")
+    monkeypatch.setenv("AGENT_WRITES_ENABLED", "false")
+    monkeypatch.delenv("SC_SERVICE_TOKEN", raising=False)
+
+    def _fake_run(api, *_args, **_kwargs):
+        assert api._dry_run is True
+        return RunReport(
+            ok=True,
+            run_id="44444444-4444-4444-8444-444444444444",
+            previous_cursor=None,
+            cursor=None,
+            limit=50,
+            dry_run=True,
+        )
+
+    monkeypatch.setattr("space_centre_agent.cli.run_daily", _fake_run)
+    assert main(["--date", "2026-08-18"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["dry_run"] is True

@@ -14,6 +14,23 @@ from space_centre_agent.pipeline import DEFAULT_LIMIT, run_daily
 from space_centre_agent.prompts import PromptError, load
 from space_centre_agent.xai_client import DEFAULT_MODEL, MissingApiKeyError, XaiClient
 
+# Agent-side dry-run only. space-centre-api keeps its own copy for :batch 409.
+_WRITES_TRUTHY = frozenset({"1", "true", "yes", "on"})
+_WRITES_FALSY = frozenset({"0", "false", "no", "off", ""})
+
+
+def writes_enabled(raw: str | None = None) -> bool:
+    """Falsey AGENT_WRITES_ENABLED skips POSTs. Unset stays live so local flags still work."""
+    value = os.environ.get("AGENT_WRITES_ENABLED") if raw is None else raw
+    if value is None:
+        return True
+    normalized = value.strip().lower()
+    if normalized in _WRITES_FALSY:
+        return False
+    if normalized in _WRITES_TRUTHY:
+        return True
+    return False
+
 
 def require_xai_api_key(*, offline: bool) -> None:
     if offline:
@@ -84,9 +101,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit < 1:
         print("--limit must be >= 1", file=sys.stderr)
         return 2
+    dry_run = args.dry_run or args.offline or not writes_enabled()
     try:
         require_xai_api_key(offline=args.offline)
-        require_service_token(dry_run=args.dry_run, offline=args.offline)
+        require_service_token(dry_run=dry_run, offline=args.offline)
         if args.ll2_fixtures is None:
             require_ll2_api_key(offline=args.offline)
         load("summarize_launch@active")
@@ -104,7 +122,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     run_date = args.date or datetime.now(UTC).date().isoformat()
-    dry_run = args.dry_run or args.offline
     with InternalApiClient.from_env(dry_run=dry_run) as api:
         with Ll2Client.from_env(offline=args.offline, fixtures_dir=args.ll2_fixtures) as ll2:
             xai: XaiClient | None
