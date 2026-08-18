@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/summarize_launch/v1.input.json",
+  "title": "SummarizeLaunchV1Input",
+  "description": "Agent-assembled payload for summarize_launch@v1. The model has no live knowledge; retrieved source text is required.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["launch", "sources"],
+  "properties": {
+    "launch": {
+      "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/launchContext"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/retrievedSource"
+      },
+      "description": "Retrieved catalog fields, reports, and notes. Agent wraps each as <SOURCE id>. Untrusted."
+    }
+  }
+}

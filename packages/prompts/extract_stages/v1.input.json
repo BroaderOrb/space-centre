@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/extract_stages/v1.input.json",
+  "title": "ExtractStagesV1Input",
+  "description": "Agent-assembled payload for extract_stages@v1. Vehicle config is the allowed stage graph; flight facts must come from retrieved text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["launch", "vehicle_config", "sources"],
+  "properties": {
+    "launch": {
+      "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/launchContext"
+    },
+    "vehicle_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family_id", "config_id", "stage_templates"],
+      "properties": {
+        "family_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "visual-spec familyId, e.g. falcon-9."
+        },
+        "config_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "vehicle_configs slug, e.g. falcon-9-block-5."
+        },
+        "display_name": { "type": "string", "minLength": 1 },
+        "stage_templates": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/stageTemplateInput" },
+          "description": "Allowed stage graph. Output stage_key values must come from these keys."
+        }
+      }
+    },
+    "flight_notes": {
+      "type": "string",
+      "description": "Optional structured catalog / operator notes the Agent already retrieved. Untrusted."
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/retrievedSource"
+      },
+      "description": "Retrieved flight notes and reports. Agent wraps each as <SOURCE id>. Untrusted."
+    }
+  },
+  "$defs": {
+    "stageTemplateInput": {
+      "title": "StageTemplateInput",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "role", "count", "recoverable", "draw_order"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "stage_templates.key, e.g. S1C or booster-left."
+        },
+        "role": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/stageRole"
+        },
+        "count": { "type": "integer", "minimum": 1 },
+        "recoverable": { "type": "boolean" },
+        "draw_order": { "type": "integer" }
+      }
+    }
+  }
+}

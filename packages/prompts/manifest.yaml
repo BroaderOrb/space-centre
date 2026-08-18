@@ -1,0 +1,23 @@
+# Researcher-owned. Agent resolves @active at process start, then freezes.
+# Bumping active is a Researcher PR. In-flight runs keep the tag they started with.
+prompts:
+  summarize_launch:
+    active: v1
+    prompt: summarize_launch/v1.md
+    input_schema: summarize_launch/v1.input.json
+    output_schema: summarize_launch/v1.output.json
+  extract_stages:
+    active: v1
+    prompt: extract_stages/v1.md
+    input_schema: extract_stages/v1.input.json
+    output_schema: extract_stages/v1.output.json
+  find_primary_sources:
+    active: v1
+    prompt: find_primary_sources/v1.md
+    input_schema: find_primary_sources/v1.input.json
+    output_schema: find_primary_sources/v1.output.json
+  discover_changes:
+    active: v1
+    prompt: discover_changes/v1.md
+    input_schema: discover_changes/v1.input.json
+    output_schema: discover_changes/v1.output.json

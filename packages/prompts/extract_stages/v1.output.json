@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/extract_stages/v1.output.json",
+  "title": "ExtractStagesV1Output",
+  "description": "Agent parse contract for extract_stages@v1. Maps to launch_stages, booster_recoveries, and PATCH .../visual. Shapes follow launch-draft stage/recovery/visual fragments.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stages", "recoveries", "visual", "cited_source_ids", "needs_review"],
+  "properties": {
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/stageInstance" },
+      "description": "One row per input stage template. stage_key must match a template key."
+    },
+    "recoveries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/recoveryInstance" },
+      "description": "Flight-specific recovery. Empty when nothing recoverable or nothing stated."
+    },
+    "visual": { "$ref": "#/$defs/visualOverride" },
+    "cited_source_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Input sources[].id values used for flight-specific claims. Empty only when copying the template graph."
+    },
+    "needs_review": {
+      "type": "boolean",
+      "description": "True when serial, recovery, or failure timing is unsourced or conflicting, or when a failure* stack lacks an official/operator source."
+    }
+  },
+  "$defs": {
+    "stageInstance": {
+      "title": "StageInstance",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage_key", "sort_order"],
+      "properties": {
+        "stage_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Must equal an input vehicle_config.stage_templates[].key."
+        },
+        "serial": {
+          "type": ["string", "null"],
+          "description": "Booster / core serial when a source states it."
+        },
+        "outcome": {
+          "type": ["string", "null"],
+          "description": "Flight-specific stage notes. Recovery detail lives on recoveries[]."
+        },
+        "sort_order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "recoveryInstance": {
+      "title": "RecoveryInstance",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage_key", "attempted", "method", "outcome"],
+      "properties": {
+        "stage_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Must equal a stages[].stage_key from this output."
+        },
+        "attempted": { "type": "boolean" },
+        "method": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/recoveryMethod"
+        },
+        "location": { "type": ["string", "null"] },
+        "outcome": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/recoveryOutcome"
+        }
+      }
+    },
+    "visualOverride": {
+      "title": "VisualOverride",
+      "description": "Instance override for launch_visual_bindings. family_id and config_id copy the input.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family_id", "config_id", "omitted_beats", "extra_beats"],
+      "properties": {
+        "family_id": { "type": "string", "minLength": 1 },
+        "config_id": { "type": "string", "minLength": 1 },
+        "asset_override": {
+          "type": ["string", "null"],
+          "description": "AssetRef.id when this flight should not use the family default."
+        },
+        "omitted_beats": {
+          "type": "array",
+          "items": {
+            "$ref": "https://space-centre.dev/schema/common.json#/$defs/animationBeatType"
+          },
+          "description": "Beats to drop for this flight (e.g. landing if expended)."
+        },
+        "extra_beats": {
+          "type": "array",
+          "items": {
+            "$ref": "https://space-centre.dev/schema/common.json#/$defs/extraBeat"
+          },
+          "description": "Additional beats (e.g. failure). stage_ids are template keys."
+        }
+      }
+    }
+  }
+}

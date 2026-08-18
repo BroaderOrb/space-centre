@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/find_primary_sources/v1.output.json",
+  "title": "FindPrimarySourcesV1Output",
+  "description": "Agent parse contract for find_primary_sources@v1. Maps to PUT /v1/internal/launches/{id}/sources (merge by URL). Every proposed URL must appear in the retrieved input text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sources", "needs_review"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/proposedSource" },
+      "description": "Proposed or corrected source rows. Empty when the retrieved text contains no usable URL."
+    },
+    "needs_review": {
+      "type": "boolean",
+      "description": "True when status is failure* and no official_report was found, or when title/date/kind is uncertain."
+    }
+  },
+  "$defs": {
+    "proposedSource": {
+      "title": "ProposedSource",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "title", "kind", "weight", "found_in_source_ids"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1,
+          "description": "Must appear in retrieved source text or existing_source_urls. Never invent."
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/sourceKind"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Researcher-assigned authority. Failures bias toward official_report (80–100)."
+        },
+        "published_at": {
+          "oneOf": [
+            {
+              "$ref": "https://space-centre.dev/schema/common.json#/$defs/timestamptz"
+            },
+            { "type": "null" }
+          ]
+        },
+        "found_in_source_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Input sources[].id values whose text contained this URL."
+        }
+      }
+    }
+  }
+}

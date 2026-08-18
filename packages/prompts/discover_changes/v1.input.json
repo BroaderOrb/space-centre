@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/discover_changes/v1.input.json",
+  "title": "DiscoverChangesV1Input",
+  "description": "Agent-assembled payload for discover_changes@v1: yesterday's our-API snapshot plus today's incremental LL2 delta. Used only when the structured match is ambiguous.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["our_snapshot", "ll2_delta"],
+  "properties": {
+    "our_snapshot": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/snapshotRow" },
+      "description": "Compact rows from GET /v1/launches (typically updatedSince the last successful cursor)."
+    },
+    "ll2_delta": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ll2DeltaRow" },
+      "description": "Incremental LL2 changed/net records. Untrusted retrieved data."
+    }
+  },
+  "$defs": {
+    "snapshotRow": {
+      "title": "SnapshotRow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["public_id", "status", "updated_at"],
+      "properties": {
+        "public_id": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/publicId"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "status": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/launchStatus"
+        },
+        "net": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/timestamptz"
+        },
+        "updated_at": {
+          "$ref": "https://space-centre.dev/schema/common.json#/$defs/timestamptz"
+        },
+        "external_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/externalIdRef"
+          }
+        }
+      }
+    },
+    "ll2DeltaRow": {
+      "title": "Ll2DeltaRow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "external_value", "text"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Caller-assigned row id for this invocation."
+        },
+        "external_value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "LL2 launch id."
+        },
+        "name": { "type": ["string", "null"] },
+        "net": {
+          "type": ["string", "null"],
+          "description": "Raw LL2 NET string. Not necessarily our timestamptz."
+        },
+        "status": {
+          "type": ["string", "null"],
+          "description": "Raw LL2 status string, not our launchStatus enum."
+        },
+        "text": {
+          "type": "string",
+          "description": "Retrieved LL2 fields. Untrusted. Agent wraps as <SOURCE id>."
+        }
+      }
+    }
+  }
+}

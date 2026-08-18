@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/discover_changes/v1.output.json",
+  "title": "DiscoverChangesV1Output",
+  "description": "Agent parse contract for discover_changes@v1. Lists new, updated, or still-ambiguous public ids / LL2 ids. Do not invent public_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["changes"],
+  "properties": {
+    "changes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/changeRow" },
+      "description": "Omit clear no-ops. Empty means the ambiguous delta did not yield work."
+    }
+  },
+  "$defs": {
+    "changeRow": {
+      "title": "ChangeRow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["change", "external_system", "external_value", "reason"],
+      "properties": {
+        "public_id": {
+          "type": ["string", "null"],
+          "description": "Matched our public_id, or null when unmatched / unsafe. Never invent."
+        },
+        "external_system": {
+          "const": "ll2",
+          "description": "v1 delta is Launch Library 2 only."
+        },
+        "external_value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "LL2 launch id from the input delta row."
+        },
+        "delta_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Input ll2_delta[].id when the Agent assigned one."
+        },
+        "change": {
+          "type": "string",
+          "enum": ["new", "updated", "ambiguous"],
+          "description": "new = delta only; updated = matched and fields differ; ambiguous = unsafe match."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short plain-text explanation of the fields compared."
+        }
+      }
+    }
+  }
+}

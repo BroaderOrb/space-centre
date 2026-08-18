@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/prompts/find_primary_sources/v1.input.json",
+  "title": "FindPrimarySourcesV1Input",
+  "description": "Agent-assembled payload for find_primary_sources@v1. Always used on failure*. Retrieved text must include any URL the model may propose.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["launch", "sources"],
+  "properties": {
+    "launch": {
+      "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/launchContext"
+    },
+    "existing_source_urls": {
+      "type": "array",
+      "items": { "type": "string", "format": "uri", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "URLs already stored on the launch. Propose these again only to correct kind, weight, or title."
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "https://space-centre.dev/prompts/schema/common.json#/$defs/retrievedSource"
+      },
+      "description": "Retrieved catalog fields, pages, and notes. Agent wraps each as <SOURCE id>. Untrusted."
+    }
+  }
+}
