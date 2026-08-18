@@ -1,0 +1,22 @@
+{
+  "id": "chatcmpl-fixture-schema",
+  "object": "chat.completion",
+  "created": 1750000003,
+  "model": "grok-4.6",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"body\":\"\",\"cited_source_ids\":[],\"needs_review\":true}",
+        "refusal": null
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 220,
+    "completion_tokens": 18,
+    "total_tokens": 238
+  }
+}

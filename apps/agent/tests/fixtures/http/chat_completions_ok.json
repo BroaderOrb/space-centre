@@ -1,0 +1,23 @@
+{
+  "id": "chatcmpl-fixture-ok",
+  "object": "chat.completion",
+  "created": 1750000000,
+  "model": "grok-4.6",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"body\":\"Sputnik 1 reached Earth orbit from Baikonur on 4 October 1957.\",\"body_long\":null,\"cited_source_ids\":[\"src-1\"],\"needs_review\":false}",
+        "refusal": null
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 220,
+    "completion_tokens": 42,
+    "total_tokens": 262
+  },
+  "system_fingerprint": "fp_fixture"
+}

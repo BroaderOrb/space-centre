@@ -26,5 +26,5 @@ admin-key:
 # API :8080 + Vite land on Tracks B / D. Postgres is enough for Timeline on fixtures.
 dev: postgres
 
-agent-once:
-    @echo "agent-once: python -m agent (PR-E01+)"
+agent-once *args:
+    uv run --package space-centre-agent python -m agent {{args}}

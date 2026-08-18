@@ -3,11 +3,28 @@ name = "space-centre-agent"
 version = "0.0.0"
 description = "Daily production updater. xAI + internal API. No database DSN."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "httpx>=0.27,<1",
+    "jsonschema>=4.23,<5",
+    "pyyaml>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+agent = "space_centre_agent.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/space_centre_agent"]
+packages = ["src/space_centre_agent", "src/agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
