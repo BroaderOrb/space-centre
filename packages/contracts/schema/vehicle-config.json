@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/vehicle-config.json",
+  "title": "VehicleConfig",
+  "description": "Concrete configuration of a family (Falcon 9 Block 5, Saturn V AS-506).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "vehicle_id", "slug", "display_name"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "vehicle_id": { "$ref": "common.json#/$defs/uuid" },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable slug, e.g. falcon-9-block-5. Used as launch_visual_bindings.config_id."
+    },
+    "display_name": { "type": "string", "minLength": 1 },
+    "updated_at": { "$ref": "common.json#/$defs/timestamptz" }
+  }
+}

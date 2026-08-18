@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/agent-run.json",
+  "title": "AgentRun",
+  "description": "One daily (or on-demand) Agent execution. Cursor is the last successful LL2 / updated_at pointer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "status", "started_at"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "status": { "$ref": "common.json#/$defs/agentRunStatus" },
+    "started_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "finished_at": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/timestamptz" },
+        { "type": "null" }
+      ]
+    },
+    "cursor": {
+      "type": ["string", "null"],
+      "description": "Opaque incremental cursor written on success."
+    },
+    "previous_cursor": {
+      "type": ["string", "null"],
+      "description": "Cursor from the last successful run, returned when this run starts."
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "launches_touched": { "type": "integer", "minimum": 0 },
+        "invocations": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "error": { "type": ["string", "null"] }
+  }
+}

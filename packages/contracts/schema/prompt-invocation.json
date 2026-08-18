@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/prompt-invocation.json",
+  "title": "PromptInvocation",
+  "description": "One xAI (or equivalent) call recorded against an agent run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "run_id",
+    "tag",
+    "prompt_hash",
+    "model",
+    "tokens_in",
+    "tokens_out",
+    "ok",
+    "created_at"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "run_id": { "$ref": "common.json#/$defs/uuid" },
+    "launch_id": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/uuid" },
+        { "type": "null" }
+      ]
+    },
+    "tag": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Prompt tag such as summarize_launch@v3."
+    },
+    "prompt_hash": { "type": "string", "minLength": 1 },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Resolved model id, e.g. grok-4.6."
+    },
+    "tokens_in": { "type": "integer", "minimum": 0 },
+    "tokens_out": { "type": "integer", "minimum": 0 },
+    "ok": { "type": "boolean" },
+    "created_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "error": { "type": ["string", "null"] }
+  }
+}

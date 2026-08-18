@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/launch-merge.json",
+  "title": "LaunchMerge",
+  "description": "Audit row for a launch merge. Survivor UUID and public_id stay put.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "loser_id",
+    "survivor_id",
+    "loser_public_id",
+    "merged_at"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "loser_id": { "$ref": "common.json#/$defs/uuid" },
+    "survivor_id": { "$ref": "common.json#/$defs/uuid" },
+    "loser_public_id": { "$ref": "common.json#/$defs/publicId" },
+    "merged_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "note": { "type": ["string", "null"] }
+  }
+}

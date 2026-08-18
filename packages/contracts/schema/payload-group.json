@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/payload-group.json",
+  "title": "PayloadGroup",
+  "description": "Payloads are groups, not every object. Hubble is count 1; Starlink Group 6-1 is count 23.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "launch_id",
+    "name",
+    "count",
+    "destination",
+    "is_primary",
+    "sort_order"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "launch_id": { "$ref": "common.json#/$defs/uuid" },
+    "name": { "type": "string", "minLength": 1 },
+    "count": { "type": "integer", "minimum": 1 },
+    "kind": {
+      "type": ["string", "null"],
+      "description": "Free-text kind (satellite, crew, cargo, …). Not a closed enum in v1."
+    },
+    "operator": { "type": ["string", "null"] },
+    "destination": { "$ref": "common.json#/$defs/payloadDestination" },
+    "is_primary": { "type": "boolean" },
+    "sort_order": { "type": "integer", "minimum": 0 }
+  }
+}

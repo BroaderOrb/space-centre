@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/usage-event.json",
+  "title": "UsageEvent",
+  "description": "Metering hook for later billing. 90-day retention via prune-usage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "occurred_at",
+    "route",
+    "method",
+    "status",
+    "bytes",
+    "units"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "occurred_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "api_key_id": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/uuid" },
+        { "type": "null" }
+      ]
+    },
+    "ip_hash": {
+      "type": ["string", "null"],
+      "description": "Hashed caller IP for unauthenticated quota. Not the raw address."
+    },
+    "route": { "type": "string", "minLength": 1 },
+    "method": { "$ref": "common.json#/$defs/httpMethod" },
+    "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+    "bytes": { "type": "integer", "minimum": 0 },
+    "units": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "v1 is 1 per request."
+    }
+  }
+}

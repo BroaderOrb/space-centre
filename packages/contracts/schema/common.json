@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/common.json",
+  "title": "Common",
+  "description": "Shared primitives and enums for Space Centre entity contracts.",
+  "$defs": {
+    "uuid": {
+      "title": "Uuid",
+      "type": "string",
+      "format": "uuid",
+      "description": "Internal UUID. Never reused. Not the public URL key."
+    },
+    "timestamptz": {
+      "title": "Timestamptz",
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp with timezone."
+    },
+    "publicId": {
+      "title": "PublicId",
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable URL key. COSPAR series when unambiguous, otherwise sc-{yyyyMMdd}-{slug}."
+    },
+    "launchClass": {
+      "title": "LaunchClass",
+      "type": "string",
+      "enum": ["orbital", "suborbital", "atmospheric_test"],
+      "description": "Flight class. Centrepiece default rail is orbital only."
+    },
+    "launchStatus": {
+      "title": "LaunchStatus",
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "tbd",
+        "go",
+        "hold",
+        "in_flight",
+        "success",
+        "partial_failure",
+        "failure",
+        "prelaunch_failure",
+        "scrubbed",
+        "cancelled"
+      ]
+    },
+    "netPrecision": {
+      "title": "NetPrecision",
+      "type": "string",
+      "enum": ["second", "minute", "hour", "day", "month", "quarter", "year"],
+      "description": "Precision of net. Coarse values snap to the UTC bucket start for sort and layout."
+    },
+    "stageRole": {
+      "title": "StageRole",
+      "type": "string",
+      "enum": [
+        "booster",
+        "core",
+        "upper",
+        "kick",
+        "payload",
+        "escape_tower",
+        "fairing",
+        "shuttle_orbiter",
+        "shuttle_et",
+        "shuttle_srm"
+      ]
+    },
+    "payloadDestination": {
+      "title": "PayloadDestination",
+      "type": "string",
+      "enum": [
+        "leo",
+        "meo",
+        "geo",
+        "heo",
+        "tli",
+        "interplanetary",
+        "suborbital",
+        "unknown"
+      ]
+    },
+    "sourceKind": {
+      "title": "SourceKind",
+      "type": "string",
+      "enum": [
+        "structured_catalog",
+        "operator_manifest",
+        "official_report",
+        "contemporary_news",
+        "encyclopedia",
+        "footage",
+        "other"
+      ]
+    },
+    "summaryCreatedBy": {
+      "title": "SummaryCreatedBy",
+      "type": "string",
+      "enum": ["researcher", "agent", "human"]
+    },
+    "externalIdSystem": {
+      "title": "ExternalIdSystem",
+      "type": "string",
+      "enum": [
+        "ll2",
+        "jsr",
+        "cospar_object",
+        "norad",
+        "wiki_qid",
+        "operator_flight"
+      ]
+    },
+    "recoveryMethod": {
+      "title": "RecoveryMethod",
+      "type": "string",
+      "enum": ["rtls", "asds", "catch", "parachute", "none"]
+    },
+    "recoveryOutcome": {
+      "title": "RecoveryOutcome",
+      "type": "string",
+      "enum": ["landed", "lost", "not_attempted"]
+    },
+    "animationBeatType": {
+      "title": "AnimationBeatType",
+      "type": "string",
+      "enum": [
+        "ignition",
+        "holddown_release",
+        "liftoff",
+        "max_q",
+        "meco",
+        "sep",
+        "second_ignition",
+        "fairing",
+        "seco",
+        "deploy",
+        "boostback",
+        "entry",
+        "landing",
+        "failure"
+      ]
+    },
+    "extraBeat": {
+      "title": "ExtraBeat",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "type"],
+      "properties": {
+        "t": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Normalized animation clock, same domain as visual-spec beats."
+        },
+        "type": { "$ref": "#/$defs/animationBeatType" },
+        "stage_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "apiKeyKind": {
+      "title": "ApiKeyKind",
+      "type": "string",
+      "enum": ["live", "test"]
+    },
+    "apiKeyScope": {
+      "title": "ApiKeyScope",
+      "type": "string",
+      "enum": ["launches:read", "launches:write", "admin"]
+    },
+    "httpMethod": {
+      "title": "HttpMethod",
+      "type": "string",
+      "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+    },
+    "agentRunStatus": {
+      "title": "AgentRunStatus",
+      "type": "string",
+      "enum": ["running", "succeeded", "failed"]
+    }
+  }
+}

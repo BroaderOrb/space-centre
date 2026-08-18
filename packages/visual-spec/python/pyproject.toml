@@ -1,0 +1,13 @@
+[project]
+name = "space-centre-visual-spec"
+version = "0.0.0"
+description = "Generated Space Centre visual-spec types. Source is packages/visual-spec/schema."
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["space_centre_visual_spec"]

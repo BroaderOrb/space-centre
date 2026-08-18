@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/animation-beat.json",
+  "title": "AnimationBeat",
+  "description": "Named event on the shared 0..1 animation clock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["t", "type", "stageIds"],
+  "properties": {
+    "t": { "$ref": "common.json#/$defs/normalizedTime" },
+    "type": { "$ref": "common.json#/$defs/animationBeatType" },
+    "stageIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.json#/$defs/stageId" }
+    },
+    "notes": { "type": "string" }
+  }
+}

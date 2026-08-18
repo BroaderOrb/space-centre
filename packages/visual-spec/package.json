@@ -1,5 +1,20 @@
 {
   "name": "@space-centre/visual-spec",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./gen/ts/index.ts",
+    "./families.json": "./gen/families.json",
+    "./schema/*": "./schema/*"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check-gen": "node scripts/check-gen"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "js-yaml": "^4.1.0",
+    "json-schema-to-typescript": "^15.0.4"
+  }
 }

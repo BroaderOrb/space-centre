@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/api-key.json",
+  "title": "ApiKey",
+  "description": "One table for live and test keys. Raw secret is shown once and never stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "prefix",
+    "key_hash",
+    "kind",
+    "scopes",
+    "name",
+    "created_at"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "prefix": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 12,
+      "description": "First 12 characters of the raw key (e.g. sc_live_ab12). What list/logs show."
+    },
+    "key_hash": {
+      "type": "string",
+      "minLength": 1,
+      "description": "HMAC-SHA256(API_KEY_HASH_PEPPER, raw_key). Never the raw secret."
+    },
+    "kind": { "$ref": "common.json#/$defs/apiKeyKind" },
+    "scopes": {
+      "type": "array",
+      "items": { "$ref": "common.json#/$defs/apiKeyScope" },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "created_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "last_used_at": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/timestamptz" },
+        { "type": "null" }
+      ]
+    },
+    "revoked_at": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/timestamptz" },
+        { "type": "null" }
+      ]
+    },
+    "owner_label": {
+      "type": ["string", "null"],
+      "description": "Operator-typed email or org string. Not a user-account system."
+    }
+  }
+}

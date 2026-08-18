@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/launch-stage.json",
+  "title": "LaunchStage",
+  "description": "Instance of a stage template on one flight (this serial, this outcome).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "launch_id", "stage_template_id", "sort_order"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "launch_id": { "$ref": "common.json#/$defs/uuid" },
+    "stage_template_id": { "$ref": "common.json#/$defs/uuid" },
+    "serial": {
+      "type": ["string", "null"],
+      "description": "Booster / core serial when known."
+    },
+    "outcome": {
+      "type": ["string", "null"],
+      "description": "Flight-specific stage outcome notes. Recovery detail lives on booster_recoveries."
+    },
+    "sort_order": { "type": "integer", "minimum": 0 }
+  }
+}

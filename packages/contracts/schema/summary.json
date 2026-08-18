@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/summary.json",
+  "title": "Summary",
+  "description": "Append-only launch summary. At most one is_current row per launch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "launch_id",
+    "body",
+    "created_by",
+    "created_at",
+    "needs_review",
+    "is_current"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "launch_id": { "$ref": "common.json#/$defs/uuid" },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "description": "v1 body is plain text, 1–3 sentences for the window. Not markdown."
+    },
+    "body_long": { "type": ["string", "null"] },
+    "prompt_tag": {
+      "type": ["string", "null"],
+      "description": "e.g. summarize_launch@v3, or human."
+    },
+    "model": {
+      "type": ["string", "null"],
+      "description": "Resolved model id pinned on Agent writes, e.g. grok-4.6."
+    },
+    "prompt_hash": { "type": ["string", "null"] },
+    "input_hash": { "type": ["string", "null"] },
+    "created_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "created_by": { "$ref": "common.json#/$defs/summaryCreatedBy" },
+    "needs_review": {
+      "type": "boolean",
+      "description": "Agent failure* drafts always land true and never take is_current."
+    },
+    "is_current": {
+      "type": "boolean",
+      "description": "Public card uses this row. Agent failure* drafts stay false."
+    }
+  }
+}

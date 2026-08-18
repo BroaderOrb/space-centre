@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/landing-target.json",
+  "title": "LandingTarget",
+  "description": "Where a recoverable stage is aimed. Instance recovery (attempted/outcome) stays in booster_recoveries.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stageId", "method", "x"],
+  "properties": {
+    "stageId": { "$ref": "common.json#/$defs/stageId" },
+    "method": { "$ref": "common.json#/$defs/landingMethod" },
+    "x": {
+      "type": "number",
+      "description": "Landing pad / barge x in family units. _generic RTLS is -0.4."
+    }
+  }
+}
