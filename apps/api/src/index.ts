@@ -17,8 +17,9 @@ const publicApp = createPublicApp(openapi);
 const fullApp = createFullApp(openapi);
 
 if (dualListen()) {
-  // Prod: :8080 public-only (Anycast). :8081 full app (Flycast port 80 + fly proxy).
-  // Bind :: so 6PN/Flycast IPv6 reaches the process (0.0.0.0 is IPv4-only).
+  // Prod: :8080 public-only (Anycast). :8081 full app via 6PN / fly proxy only.
+  // Not published on Fly Proxy — public and Flycast IPs share one port map.
+  // Bind :: so 6PN IPv6 reaches the process (0.0.0.0 is IPv4-only).
   serve({ fetch: publicApp.fetch, port: PUBLIC_PORT, hostname: "::" });
   serve({ fetch: fullApp.fetch, port: FULL_PORT, hostname: "::" });
   process.stdout.write(
@@ -26,7 +27,7 @@ if (dualListen()) {
       service: "api",
       msg: "listening",
       public: { port: PUBLIC_PORT, tree: "public" },
-      flycast: { port: FULL_PORT, tree: "full" },
+      internal: { port: FULL_PORT, tree: "full" },
     })}\n`,
   );
 } else {

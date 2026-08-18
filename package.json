@@ -10,6 +10,6 @@
     "typecheck": "echo \"typecheck: not wired yet\"",
     "generate": "pnpm --filter @space-centre/contracts generate",
     "check-gen": "pnpm --filter @space-centre/contracts check-gen",
-    "test": "echo \"test: not wired yet\""
+    "test": "pnpm --filter @space-centre/api test"
   }
 }

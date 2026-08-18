@@ -5,7 +5,7 @@ import type { Context } from "hono";
  * Two Hono trees (architecture Decision 10):
  * - publicApp: public paths only. /v1/internal and /v1/admin are not bound
  *   (404, not 401) so a stolen public hostname cannot reach writers.
- * - fullApp: public + internal + admin. Local :8080 and prod Flycast :8081.
+ * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
  * Handlers here are 501 stubs except health, openapi, and GET /.
  * Hono does not emit a spec.

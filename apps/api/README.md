@@ -9,8 +9,10 @@ Two Hono trees, not two specs:
 | Environment | Bind | Tree |
 | --- | --- | --- |
 | Local (`pnpm --filter @space-centre/api dev`) | `127.0.0.1:8080` only | **Full** — public + `/v1/internal/*` + `/v1/admin/*` |
-| Prod public | Machine `:8080` (`[http_service]`) | **Public only.** `/v1/internal/*` and `/v1/admin/*` → **404** (not 401) |
-| Prod Flycast | Machine `:8081`. `fly.toml` `[[services]]` port 80 → 8081 | **Full** app. `http://space-centre-api.flycast` (no port). Writes still need a hashed key |
+| Prod public | Machine `:8080` (`[http_service]` 80/443) | **Public only.** `/v1/internal/*` and `/v1/admin/*` → **404** (not 401) |
+| Prod full app | Machine `:8081`, **not** a Fly Proxy service | **Full** app. `http://space-centre-api.internal:8081` (6PN). Laptop: `fly proxy 8081:8081`. Writes still need a hashed key |
+
+Fly Proxy gives every IP (public and Flycast) the same port map. Publishing `:8081` or remapping Flycast `:80` would expose writers on the public hostname. `http://space-centre-api.flycast` hits the public tree.
 
 `NODE_ENV=production` or `FLY_APP_NAME` (or `SC_LISTEN=dual`) starts both ports. Local default is one process.
 

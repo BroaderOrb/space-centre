@@ -99,7 +99,7 @@ Nothing else exists. Parallel work cannot start until contracts, IDs, and owners
 | 7 | **Prompts are versioned files Researcher owns.** Agent loads by tag (`summarize_launch@v3`) from `packages/prompts` baked into its image; records tag + content hash + model on every write. Agent never edits prompts. | Prompt design is research. Production must be reproducible. |
 | 8 | **Launch identity = internal UUID + public ID + external-ID map.** COSPAR series when it exists; `sc-…` slug otherwise. Names are not keys. | Names collide (“Falcon 9”). COSPAR is per object and missing on many failures. Merges must not change the survivor’s public URL. |
 | 9 | **API keys `sc_live_` / `sc_test_`, HMAC-SHA256 hashed, one `api_keys` table, scoped, with a `usage_events` table.** Rate-limit headers now; no Stripe. | Payable later without rewriting auth or metering. HMAC is the keyed construction; one table + `kind` column, not two namespaces. |
-| 10 | **Agent (and Researcher) write only through the internal API** with a hashed key. **Prod public `:8080`** serves public paths only (`/v1/internal` and `/v1/admin` → 404). **Prod Flycast `:8081`** (port 80 → 8081) mounts the **full** app (public + internal + admin) so one `SC_API_BASE=http://space-centre-api.flycast` covers Agent reads and writes. Writes still need the hashed service key. **Local** is one process on `127.0.0.1:8080` with *all* routes. Laptop → cloud writes use `fly proxy 8081:8081`. Vite proxies `/v1` to 8080. No CORS. | A stolen public hostname must not reach `/v1/internal`. A single Flycast base URL must still reach `GET /v1/launches`. A laptop is not on 6PN, so promote needs a tunnel. |
+| 10 | **Agent (and Researcher) write only through the internal API** with a hashed key. **Prod public `:8080`** serves public paths only (`/v1/internal` and `/v1/admin` → 404). **Prod `:8081`** mounts the **full** app (public + internal + admin) and is **not** published on Fly Proxy: public Anycast and Flycast share one port→internal_port map, so remapping Flycast `:80` to `:8081` would also expose writers on the public hostname. Agent `SC_API_BASE=http://space-centre-api.internal:8081` (6PN). Writes still need the hashed service key. **Local** is one process on `127.0.0.1:8080` with *all* routes. Laptop → cloud writes use `fly proxy 8081:8081`. Vite proxies `/v1` to 8080. No CORS. | A stolen public hostname must not reach `/v1/internal`. Fly Proxy cannot isolate Flycast `:80` on the same app. A laptop is not on 6PN, so promote needs a tunnel. |
 | 11 | **Default xAI model is `grok-4.6`**, overridable by env (`XAI_MODEL`). Pin the resolved model ID on every Agent write. | Brief said `grok-4.5` unless live docs say otherwise. [xAI model catalog](https://docs.x.ai/developers/models) (2026-08-18) recommends Grok 4.6 for chat. |
 | 12 | **2D canvas (PixiJS) for v1, not 3D.** Time-linear layout with density clustering computed **on the client from `GET /v1/timeline/index`**. `GET /v1/timeline` hydrates on-screen cards only. | Pixel virtualization ≠ data virtualization. A 200-row window cannot draw honest year ticks or explode 2025. |
 | 13 | **Centrepiece default rail is `class=orbital` only** (Sputnik → upcoming). `featured` stays on `launches` as a later switch; **v1 sets no featured rows** and the default index query does **not** OR `featured`. New Shepard, SpaceShipTwo, V-2 stay off the rail. | User decision 2026-08-18. Schema keeps the hook; do not ship a featured starter set. Amos-6-class prelaunch losses of *orbital* vehicles stay on the rail via `class=orbital`. |
@@ -293,7 +293,7 @@ flowchart LR
   Researcher --> JSR
   Researcher --> Wiki
   Researcher -->|"JSON or POST /v1/internal/*"| API
-  Agent -->|"http://space-centre-api.flycast<br/>full app; writes need service key"| API
+  Agent -->|"http://space-centre-api.internal:8081<br/>full app; writes need service key"| API
   Agent -->|"incremental since cursor"| LL2
   Agent --> XAI
   Prompts["packages/prompts"] --> Agent
@@ -314,10 +314,10 @@ Python boxes have **no** edge onto Postgres.
 Shared: same org. Neon `DATABASE_URL` is **only on the API**. The Agent receives:
 
 ```text
-SC_API_BASE=http://space-centre-api.flycast
+SC_API_BASE=http://space-centre-api.internal:8081
 ```
 
-Flycast does **not** terminate HTTPS. The client must use `http://` and **IPv6** (`inet6`; Flycast/6PN are IPv6-only). Unadorned `http://space-centre-api.flycast` is **port 80 on the Flycast proxy**, which maps to `:8081` (the **full** app). `.internal` DNS names a Machine (`http://space-centre-api.internal:8081`) and is an acceptable fallback; **do not** invent `https://api.space-centre.internal`. Do **not** give the Agent a second `SC_PUBLIC_API_BASE` — one base URL is the contract.
+6PN `.internal` is IPv6-only (`inet6`) and does **not** terminate HTTPS — `http://` only. Fly Proxy maps each external port to one `internal_port` on **every** IP the app has (public Anycast and Flycast). `[http_service]` therefore sends Flycast `:80` to the **public** tree (`:8080`). A second `[[services]]` on port 80 cannot isolate writers. Do **not** invent `https://api.space-centre.internal`. Do **not** give the Agent a second `SC_PUBLIC_API_BASE` — one base URL is the contract. Unadorned `http://space-centre-api.flycast` is the public tree; do not point the Agent at it.
 
 Plus `SC_SERVICE_TOKEN` (a `sc_live_` key with **`launches:write` only** — never `admin`). The Agent process has **no** `DATABASE_URL`.
 
@@ -327,7 +327,7 @@ Plus `SC_SERVICE_TOKEN` (a `sc_live_` key with **`launches:write` only** — nev
 | --- | --- | --- |
 | **Local `just dev`** | `127.0.0.1:8080` only | **All** routes (`/`, public `/v1/*`, `/v1/internal/*`, `/v1/admin/*`). Vite `server.proxy`: `/v1`, `/assets`, `/openapi.json` → `http://127.0.0.1:8080`. Browser talks to Vite; no CORS. Researcher/Agent CLIs use `SC_API_BASE=http://127.0.0.1:8080`. |
 | **Prod public** | Machine `:8080`, published as the public HTTP service | Public paths only: `/`, `/v1/timeline*`, `/v1/launches`, `/v1/vehicles`, `/v1/health`, `/v1/ready`, `/docs`, `/assets/*`, `/openapi.json`. Requests to `/v1/internal/*` or `/v1/admin/*` on this listener return **404** (not 401). |
-| **Prod Flycast** | Machine `:8081`. `fly.toml` `[[services]]` **port 80 → `internal_port = 8081`** (Flycast). | **Full app:** public + internal + admin. `http://space-centre-api.flycast` (no port) is the Agent’s only base. Public GETs (`/v1/launches?updatedSince=`, `?externalSystem=`) and writes (`/v1/internal/*`) share it. Writes still require the hashed key and per-route scopes. The public Internet never sees this listener. |
+| **Prod full app** | Machine `:8081`. **Not** in `fly.toml` `[[services]]` / `[http_service]`. | **Full app:** public + internal + admin. Agent base is `http://space-centre-api.internal:8081`. Public GETs and writes share it. Writes still require the hashed key and per-route scopes. The public Internet never sees this listener (6PN / `fly proxy` only). |
 
 **Laptop → cloud writes (promote runbook).** A laptop is not on 6PN. Do **not** bind `/v1/internal/*` on the public listener. The F02 / `researcher promote` runbook **requires** `fly proxy 8081:8081` (preferred) or org WireGuard, then:
 
@@ -1247,7 +1247,7 @@ Sputnik 1, Explorer 1, Vostok 1, Voskhod 2, Apollo 8, Apollo 11, Apollo 13, Skyl
 | Threat | Severity | Mitigation |
 | --- | --- | --- |
 | `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN` committed | Critical | `.gitignore` already blocks `.env`; CI secret scan; Fly secrets only; bootstrap hash never stored raw in git |
-| Agent key stolen → catalog vandalism | High | `/v1/internal/*` **not bound on the public listener** (404); Flycast `:8081` + hashed `launches:write` key (cannot mint `admin`); revoke path; audit `usage_events` + `agent_runs`. Laptop promote uses `fly proxy`, not a public `/internal`. |
+| Agent key stolen → catalog vandalism | High | `/v1/internal/*` **not bound on the public listener** (404); full app only on unpublished `:8081` (`http://space-centre-api.internal:8081`) + hashed `launches:write` key (cannot mint `admin`); revoke path; audit `usage_events` + `agent_runs`. Laptop promote uses `fly proxy`, not a public `/internal`. |
 | Public write of launches | High | Write routes auth-only and internal-only; no website login that could be confused with this |
 | API key brute force | Medium | ≥128-bit secrets, HMAC-SHA256, constant-time compare, rate limit on `Authorization` failures |
 | LLM hallucination presented as fact | High | Summaries must cite `source_id`s; Agent passes retrieved text; **failure\* drafts are `needs_review` and never `is_current`**; prompt forbids speculation |
@@ -1365,7 +1365,7 @@ Neon point-in-time recovery is the backup. To restore: create a new branch from 
 - xAI API base: `https://api.x.ai/v1` (`XAI_API_KEY`)
 - Launch Library 2: https://thespacedevs.com/llapi — free tier **15 req/hour**
 - Jonathan McDowell launch stats (consulted 2026-08-18): https://planet4589.org/space/stats/launches.html — cite **~7.4k**; the page’s own tables disagree (7,357 vs 7,381)
-- Flycast: `http://<app>.flycast`, no TLS, IPv6. 6PN `.internal` names Machines, not `api.space-centre.internal`
+- Flycast: `http://<app>.flycast`, no TLS, IPv6 — same port map as public IPs. Agent uses 6PN `.internal:8081`, not `api.space-centre.internal`
 - Fly scheduled Machines / Cron Manager: https://fly.io/docs/blueprints/task-scheduling/
 - COSPAR international designators: object-level (year-sequence + letter), not a perfect launch PK
 - PixiJS: https://pixijs.com/
@@ -1451,7 +1451,7 @@ Independently reviewable PRs. After **Week 0**, tracks A–D run in parallel wit
 **PR-B00 — (CI already PR-000.)**
 
 **PR-B01 — API app skeleton on Fly-ready Docker, serves committed OpenAPI**  
-- **Files:** `apps/api`, `infra/docker/api.Dockerfile`, `infra/fly/api/fly.toml` (public `:8080` public-only; Flycast `[[services]]` port 80 → `internal_port = 8081` **full app**; two Hono trees), `GET /openapi.json` (the file), `GET /v1/health`, static `/` placeholder. Local: single `127.0.0.1:8080` with all routes.  
+- **Files:** `apps/api`, `infra/docker/api.Dockerfile`, `infra/fly/api/fly.toml` (public `:8080` public-only; full app on Machine `:8081` via `.internal` / `fly proxy`, **not** a Fly Proxy service; two Hono trees), `GET /openapi.json` (the file), `GET /v1/health`, static `/` placeholder. Local: single `127.0.0.1:8080` with all routes.  
 - **Depends on:** PR-001, PR-003.  
 - **Description:** Deployable API that does not invent a second spec. No DB required for health/openapi.
 
@@ -1568,7 +1568,7 @@ Independently reviewable PRs. After **Week 0**, tracks A–D run in parallel wit
 - **Description:** Incremental. `--limit`. Safe to re-run. One LL2 key. Historical backfill is not this PR.
 
 **PR-E04 — Fly scheduled Machine (files only)**  
-- **Files:** `infra/docker/agent.Dockerfile`, `infra/fly/agent/fly.toml` (`http://space-centre-api.flycast`, IPv6 note), secrets documentation in README (names only).  
+- **Files:** `infra/docker/agent.Dockerfile`, `infra/fly/agent/fly.toml` (`http://space-centre-api.internal:8081`, IPv6 note), secrets documentation in README (names only).  
 - **Depends on:** PR-E03. **Not** PR-B01. Deploy-time coupling lives on E05.  
 - **Description:** Agent image and `fly.toml` land without waiting on the API skeleton. `AGENT_WRITES_ENABLED` starts false. `daily` bucket, no fake 06:00.
 
