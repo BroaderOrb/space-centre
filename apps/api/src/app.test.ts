@@ -75,5 +75,10 @@ describe("two Hono trees", () => {
     // File $refs survive conversion. A Hono-generated spec would not point at schema/*.json.
     assert.equal(served.components?.schemas?.Launch?.$ref, "../schema/launch.json");
     assert.deepEqual(served, committed);
+
+    // Writes are the unpublished :8081 tree, not Flycast :80 (public).
+    const servedDoc = JSON.stringify(served);
+    assert.ok(servedDoc.includes("space-centre-api.internal:8081"));
+    assert.ok(!servedDoc.includes("Prod Flycast full app"));
   });
 });

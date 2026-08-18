@@ -792,7 +792,7 @@ A density-histogram-only alternative was rejected: histograms cannot assign a st
 
 ### Internal / admin routes
 
-Mounted on the **local :8080 tree** and the **prod Flycast :8081 full-app tree** (alongside public GETs). Public `:8080` in prod returns **404** for these paths. **Required scope is per row**, not “write or admin.”
+Mounted on the **local :8080 tree** and the **prod unpublished :8081 full-app tree** (`http://space-centre-api.internal:8081` / `fly proxy 8081:8081`, alongside public GETs). Flycast `:80` is the public tree. Public `:8080` in prod returns **404** for these paths. **Required scope is per row**, not “write or admin.”
 
 | Method | Path | Scope | Purpose |
 | --- | --- | --- | --- |

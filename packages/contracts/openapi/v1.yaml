@@ -9,11 +9,14 @@ info:
     The API serves it at `GET /openapi.json`. Hono does not emit a spec.
 
     **Listeners.** Local `just dev` binds `127.0.0.1:8080` with every path.
-    Prod public `:8080` serves only public paths (`/`, `/v1/timeline*`, `/v1/launches`,
-    `/v1/vehicles`, `/v1/health`, `/v1/ready`, `/docs`, `/assets/*`, `/openapi.json`);
+    Prod public `:8080` (Anycast and Flycast `:80` — same Fly Proxy map) serves
+    only public paths (`/`, `/v1/timeline*`, `/v1/launches`, `/v1/vehicles`,
+    `/v1/health`, `/v1/ready`, `/docs`, `/assets/*`, `/openapi.json`);
     `/v1/internal/*` and `/v1/admin/*` on that listener return **404** (not 401).
-    Prod Flycast `:8081` (proxy port 80) mounts the full app. Writes still need a
-    hashed key and the per-route scope.
+    The full app is unpublished Machine `:8081`:
+    `http://space-centre-api.internal:8081` (6PN) or `fly proxy 8081:8081`.
+    Do **not** send writes to `http://space-centre-api.flycast`. Writes still
+    need a hashed key and the per-route scope.
 
     **Auth.** `Authorization: Bearer sc_live_<22>` or `sc_test_<22>` (url-safe,
     ≥128 bits). Example live key: `sc_live_ab12cd34ef56gh78ij90kl`. Public GETs
@@ -63,8 +66,14 @@ info:
 servers:
   - url: /
     description: >
-      Same origin. Local all-routes process is http://127.0.0.1:8080.
-      Prod Flycast full app is http://space-centre-api.flycast (no TLS).
+      Same-origin public tree. Local all-routes process is
+      http://127.0.0.1:8080. Prod Flycast :80 is this public tree
+      ([http_service] → :8080); /v1/internal and /v1/admin return 404.
+      Do not send writes here.
+  - url: http://space-centre-api.internal:8081
+    description: >
+      Prod unpublished full app (6PN, no TLS). Agent SC_API_BASE.
+      Laptop: fly proxy 8081:8081 then http://127.0.0.1:8081.
 
 tags:
   - name: Timeline
