@@ -107,8 +107,8 @@ A cone or rounded triangle at `plumeAnchor`, 0.15–0.25 stackHeights long, colo
 **On** when all of:
 
 1. The vehicle is mid-`play()` (`greyed === false`).
-2. Clock is at or past that stage’s `ignition` (or `second_ignition` / landing-burn beat).
-3. Clock is before that stage’s cutoff (`meco`, `seco`, or landing contact).
+2. Clock is at or past that stage’s burn-**start** beat: `ignition`, `second_ignition`, `boostback`, `entry`, or `landing`. `landing` is the landing-burn start, not touchdown.
+3. Clock is before that stage’s cutoff: `meco` / `seco`; or `min(t_beat + 0.12, next beat on that stage)` after `boostback` / `entry`; or **landing contact** (sample `y` ≤ landing-target y, default `0`) after `landing`.
 4. The stage sample is `visible`.
 5. The vehicle is **not** failure-frozen.
 

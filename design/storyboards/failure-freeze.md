@@ -18,9 +18,10 @@ ignition … failure−ε     the host storyboard (two-stage / Shuttle / RTLS), 
 t = failure              STOP
                          plume off immediately
                          matrix sat 0.22, lum 0.78, alpha 1.00
-                         every stage holds its sample at t_failure
+                         every stage — including escape_tower — holds its sample at t_failure
                          card: is_current body, else "Failure." / "Partial failure." / "Prelaunch failure."
 t > failure              do not sample tracks; do not loop; do not "fall"
+                         no named exceptions (T-10-1 tower does not keep moving)
 ```
 
 Click while frozen focuses the card. `Space` (or re-prompt) replays from `t = 0` through the freeze — it does not resume past the beat. Starting another vehicle returns this one to **rest** (full metal). Freeze is a play-state, not a rail recolour.
@@ -81,11 +82,11 @@ Host: [`two-stage.md`](two-stage.md). `failure` at **`t = 0.48`**.
 
 ### Pad abort, tower leaves — Soyuz T-10-1
 
-The one case where something **moves** and the stack does not.
+Not an exception to the clock. **Every** stage freezes at `t_failure`, including `escape_tower`.
 
-- `escape_tower` `sep` at **`t = 0.02`** (track: +Y, hide by 0.12).
-- `failure` at **`t = 0.02`** on `core` / `upper` / `payload` — they never leave the pad and never light.
-- Tower may finish its short track; the stack is frozen on the pad.
+- `escape_tower` `sep` and `failure` share **`t = 0.02`**. Put a tiny +Y gap on the tower’s `0.02` sample so the sep reads (one frame of travel, not a flight).
+- `failure` `stageIds` include `escape_tower`, `core`, `upper`, `payload`. Stack never leaves the pad and never lights.
+- Do **not** sample the tower’s hide-by-0.12 tail. D04 implements one rule: `t > failure` is unsampled.
 - Still no fireball. Do not turn the tower into a hero escape animation.
 
 ### N-1, Long March 5 Y2, Starship IFT

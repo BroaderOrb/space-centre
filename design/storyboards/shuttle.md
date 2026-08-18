@@ -14,20 +14,22 @@ Roles: `shuttle_srm` (`count: 2`), `shuttle_et`, `shuttle_orbiter`. Payload stay
 
 `omittedBeats`: `fairing`, `deploy`, `boostback`, `entry`, `landing`.
 
-The orbiter’s main engines are the continuing plume (`ignition` / `seco` on `orbiter`). The ET has **no** plume. SRMs have their own plume until their `meco`.
+The orbiter’s main engines are the continuing plume (`ignition` / `seco` on `shuttle_orbiter`). The ET has **no** plume. SRMs have their own plume until their `meco`.
+
+`stageIds` below are `StageNode.id` and match the role tokens. C03 must not rename them in the beat table without renaming the graph.
 
 ## Beats
 
 | `t` | `type` | `stageIds` | What changes |
 | --- | --- | --- | --- |
-| 0.00 | `ignition` | `srm`, `orbiter` | SRM + SSME plumes on. ET dark. Still on the pad. |
-| 0.03 | `holddown_release` | `srm`, `orbiter` | |
-| 0.05 | `liftoff` | `srm`, `et`, `orbiter` | Clear of the pad. |
-| 0.20 | `max_q` | `srm`, `et`, `orbiter` | Documentary only. No shake, no condensation flash. |
-| 0.32 | `meco` | `srm` | SRM plumes **off**. |
-| 0.34 | `sep` | `srm` | Pair drops ±X, −Y. Hide by 0.48. |
-| 0.72 | `seco` | `orbiter` | SSME cutoff. Orbiter plume **off**. |
-| 0.76 | `sep` | `et` | Tank slides aft/down. Hide by 0.90. |
+| 0.00 | `ignition` | `shuttle_srm`, `shuttle_orbiter` | SRM + SSME plumes on. ET dark. Still on the pad. |
+| 0.03 | `holddown_release` | `shuttle_srm`, `shuttle_orbiter` | |
+| 0.05 | `liftoff` | `shuttle_srm`, `shuttle_et`, `shuttle_orbiter` | Clear of the pad. |
+| 0.20 | `max_q` | `shuttle_srm`, `shuttle_et`, `shuttle_orbiter` | Documentary only. No shake, no condensation flash. |
+| 0.32 | `meco` | `shuttle_srm` | SRM plumes **off**. |
+| 0.34 | `sep` | `shuttle_srm` | Pair drops ±X, −Y. Hide by 0.48. |
+| 0.72 | `seco` | `shuttle_orbiter` | SSME cutoff. Orbiter plume **off**. |
+| 0.76 | `sep` | `shuttle_et` | Tank slides aft/down. Hide by 0.90. |
 
 No `second_ignition`: the orbiter was lit from `t = 0`. Repeat `sep` with different `stageIds` — do not invent `srm_sep` / `et_sep`.
 
@@ -60,14 +62,14 @@ All three roles share these samples:
 
 ### `shuttle_srm` after `sep`
 
-Instance 0 (instance 1 mirrors `x`):
+Instance 1 mirrors the **offset from the continuing stack** (ET/orbiter), not family `x`. At `t = 0.34` the parent is at `x ≈ 0.19`, so inst. 0 offset `−0.05` ⇒ inst. 1 at `0.24`. Never `x1 = −x0` (that would put inst. 1 at `−0.14`, through the tank).
 
-| `t` | `x` | `y` | `rotation` | `visible` |
-| --- | --- | --- | --- | --- |
-| 0.34 | 0.14 | 1.42 | 0.22 | true |
-| 0.36 | 0.02 | 1.36 | 0.35 | true |
-| 0.40 | −0.12 | 1.20 | 0.50 | true |
-| 0.48 | −0.28 | 0.85 | 0.70 | false |
+| `t` | parent `x` | `x` inst. 0 | `x` inst. 1 | `y` | `rotation` | `visible` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.34 | 0.19 | 0.14 | 0.24 | 1.42 | 0.22 | true |
+| 0.36 | 0.21 | 0.02 | 0.40 | 1.36 | 0.35 | true |
+| 0.40 | 0.23 | −0.12 | 0.58 | 1.20 | 0.50 | true |
+| 0.48 | 0.28 | −0.28 | 0.84 | 0.85 | 0.70 | false |
 
 ### `shuttle_et` after its `sep`
 

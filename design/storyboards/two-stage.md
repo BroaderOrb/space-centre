@@ -71,16 +71,16 @@ Hide once it is well below the upper. No wreck, no tumble flourish — a slow pi
 
 ### `fairing`
 
-Follows the upper through `t = 0.52`. Then halves. Instance 0 is −X; instance 1 mirrors X.
+Follows the upper through `t = 0.52`. Then halves. Instance 1 mirrors the **offset from the continuing upper**, not family `x`. At `t = 0.54` the upper is at `x ≈ 0.25`, so inst. 0 offset `−0.15` ⇒ inst. 1 at `0.40`. Never `x1 = −x0`.
 
-| `t` | `x` (inst. 0) | `y` | `rotation` | `visible` |
-| --- | --- | --- | --- | --- |
-| 0.52 | 0.24 | 2.05 | 0.18 | true |
-| 0.54 | 0.10 | 2.10 | −0.15 | true |
-| 0.58 | −0.08 | 2.18 | −0.35 | true |
-| 0.62 | −0.22 | 2.22 | −0.50 | false |
+| `t` | parent `x` | `x` inst. 0 | `x` inst. 1 | `y` | `rotation` inst. 0 | `visible` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.52 | 0.24 | 0.24 | 0.24 | 2.05 | 0.18 | true |
+| 0.54 | 0.25 | 0.10 | 0.40 | 2.10 | −0.15 | true |
+| 0.58 | 0.27 | −0.08 | 0.62 | 2.18 | −0.35 | true |
+| 0.62 | 0.29 | −0.22 | 0.80 | 2.22 | −0.50 | false |
 
-`sepDirection` for instance 0: `{ x: -0.40, y: 0.06 }`.
+Instance 1 rotation is the negation of inst. 0 (`+0.15`, `+0.35`, `+0.50`). `sepDirection` inst. 0: `{ x: -0.40, y: 0.06 }`; inst. 1: `{ x: +0.40, y: 0.06 }`.
 
 ### `payload`
 

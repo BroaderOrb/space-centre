@@ -24,7 +24,10 @@ y:      up               +Y altitude; NOT screen-Y
 unit:   stackHeight      1.0 = stacked vehicle height at t = 0
 rotation                 radians, 0 = nose +Y
                          +rotation pitches the nose toward +X (downrange)
-                         −rotation pitches the nose toward −X (uprange / RTLS)
+                         −rotation pitches the nose toward −X (uprange)
+                         RTLS flip uses **+rotation 0 → ~π** (nose through +X
+                         to −Y). The storyboard sample table is canonical;
+                         do not author negative RTLS rotations.
 ```
 
 `durationMs` is 12000–25000. Typical bands:
@@ -60,7 +63,17 @@ failure              instance extraBeat; clock stops (never a family default)
 
 Not every family fires every beat. Instance `omittedBeats` strips unused ones (no landing if expended; Shuttle omits `fairing` / `boostback` / `entry` / `landing`). `extraBeats` adds researched `failure` times. `max_q` is a documentary mark: **no** camera shake, no condensation flash.
 
-Plume follows [`rocket-depiction-rules.md`](rocket-depiction-rules.md): on after that stage’s `ignition` / `second_ignition` / `boostback` / `entry` / landing-burn window; off at that stage’s cutoff; never after a freeze; never on greyed.
+Plume follows [`rocket-depiction-rules.md`](rocket-depiction-rules.md). Every burn **start** is a beat (`ignition`, `second_ignition`, `boostback`, `entry`, `landing`). There is no `landing_burn` type. Cutoffs:
+
+| Start beat | Plume off |
+| --- | --- |
+| `ignition` | that stage’s `meco` |
+| `second_ignition` | that stage’s `seco` |
+| `boostback` | `min(t + 0.12, next beat on that stage)` |
+| `entry` | `min(t + 0.12, next beat on that stage)` |
+| `landing` | **contact**, not the beat: stage sample `y` ≤ `landings[].` target y (default `0`) |
+
+`landing` is burn **start**. Contact is track data (`y` at the mark). Never after a freeze; never on greyed.
 
 ## How a `sep` looks
 
@@ -75,7 +88,7 @@ No interstage ring flying off unless that ring is its own graph node. No sparks.
 
 ## `sepDirection` (count > 1)
 
-Required on side cores, SRB pairs, and fairing halves when `count > 1`. Family units, roughly a unit-ish first-motion vector. Instance 0 takes the written vector; instance `i` mirrors X for a pair.
+Required on side cores, SRB pairs, and fairing halves when `count > 1`. Family units, roughly a unit-ish first-motion vector. Instance 0 takes the written vector; instance 1 uses the same vector with **`x` negated** (`+x` in the table). That mirror applies only to `sepDirection` (and to the **offset from the continuing parent** on later samples). It is **not** `x1 = −x0` in family space — the stack has already moved downrange, so negating an absolute `x` teleports the pair.
 
 | Role / pattern | `sepDirection` (instance 0) | Mirror |
 | --- | --- | --- |
@@ -97,7 +110,7 @@ Ascent stick until `meco` then `sep`.
 | After its `sep` | Motion |
 | --- | --- |
 | Expended (`omittedBeats` includes `landing`, or `recovery.outcome = not_attempted`) | Shallow +X, y lags the upper; hide when it would clutter (see Visibility) |
-| RTLS | Pitch-around toward −X, `boostback`, `entry`, `landing` at `x ≈ -0.4` |
+| RTLS | Pitch-around **+rotation 0 → ~π** (nose through +X to −Y; [`falcon-9-rtls.md`](storyboards/falcon-9-rtls.md) table wins), translate −X, `boostback`, `entry`, `landing` at `x ≈ -0.4` |
 | ASDS | Shorter or omitted `boostback`; `entry` + `landing` at `x ≈ +1.4` |
 | Catch | RTLS path but contact at `y ≈ 0.18`, `x ≈ -0.35` — no tower drawing beyond a 2 px mark |
 

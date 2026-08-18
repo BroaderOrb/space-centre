@@ -39,9 +39,10 @@ ignition … failure-ε     normal play, plume allowed
 t = failure beat         STOP the clock
                          hide plume immediately
                          apply failure mix (sat 0.22, lum 0.78, alpha 1.00; not saturate())
-                         hold every stage at that sample
+                         hold every stage at that sample (including escape_tower)
                          open or update the card with the factual caption
 t > failure              must not sample tracks; must not loop; must not “fall”
+                         Soyuz T-10-1 is not an exception — see storyboards/failure-freeze.md
 ```
 
 Click while frozen opens or focuses the card (already opened at the beat). A second `Space`, or any explicit re-prompt, replays from `t = 0` through the freeze — it does not resume past the beat.
