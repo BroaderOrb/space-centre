@@ -133,7 +133,32 @@
           "kind": "test",
           "operator": "Strategic Rocket Forces"
         }
-      ]
+      ],
+      "sources": [
+        {
+          "url": "https://www.archives.gov/files/declassification/iscap/pdf/2012-023-doc-4.pdf",
+          "title": "CIA Special Report: Soviet Missile Disaster in 1960 (NARA ISCAP 2012-023-doc-4)",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "1965-10-01T00:00:00Z"
+        },
+        {
+          "url": "https://ntrs.nasa.gov/citations/20000088626",
+          "title": "Challenge to Apollo: The Soviet Union and the Space Race, 1945-1974 (NASA SP-2000-4408)",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2000-01-01T00:00:00Z"
+        }
+      ],
+      "summary": {
+        "body": "An R-16 ICBM exploded on the pad at Tyuratam on 24 October 1960 during prelaunch preparations, killing Marshal Mitrofan Nedelin and many others. Later official and declassified accounts identify a control-system error that ignited a second-stage engine while the vehicle was still being serviced.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "1961-012",
@@ -705,7 +730,32 @@
           "kind": "test",
           "operator": "OKB-1"
         }
-      ]
+      ],
+      "sources": [
+        {
+          "url": "https://ntrs.nasa.gov/citations/20000088626",
+          "title": "Challenge to Apollo: The Soviet Union and the Space Race, 1945-1974 (NASA SP-2000-4408)",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2000-01-01T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/history/50-years-ago-national-goal-nears-fulfillment/",
+          "title": "NASA History: 50 Years Ago — National Goal Nears Fulfillment (N-1 5L, 3 July 1969)",
+          "kind": "encyclopedia",
+          "weight": 40,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2019-07-09T00:00:00Z"
+        }
+      ],
+      "summary": {
+        "body": "N-1 5L failed seconds after liftoff on 3 July 1969 when a first-stage engine exploded and the remaining engines shut down. The vehicle fell back onto pad 110 East and destroyed it; the uncrewed Zond L1S-2 payload was lost.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "1969-059",
@@ -822,7 +872,24 @@
           "kind": "test",
           "operator": "TsKBEM"
         }
-      ]
+      ],
+      "sources": [
+        {
+          "url": "https://ntrs.nasa.gov/citations/20000088626",
+          "title": "Challenge to Apollo: The Soviet Union and the Space Race, 1945-1974 (NASA SP-2000-4408)",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2000-01-01T00:00:00Z"
+        }
+      ],
+      "summary": {
+        "body": "N-1 7L failed on 23 November 1972 near the end of first-stage burn. It was the last N-1 flight; the uncrewed Soyuz 7K-LOK and LK dummy payload were lost.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "1973-027",
@@ -985,7 +1052,14 @@
           "retrieved_at": "2026-08-18T00:00:00Z",
           "published_at": "1986-06-06T00:00:00Z"
         }
-      ]
+      ],
+      "summary": {
+        "body": "Space Shuttle Challenger (STS-51-L) broke apart 73 seconds after liftoff on 28 January 1986. The Rogers Commission found that a solid-rocket-booster O-ring failed in cold weather, allowing hot gas to burn through the external tank.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "sc-19960604-ariane-v88",
@@ -1085,8 +1159,31 @@
           "kind": "operator_manifest",
           "weight": 70,
           "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/history/columbia-accident-investigation-board-synopsis/",
+          "title": "NASA History: Columbia Accident Investigation Board Synopsis",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2004-01-16T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/2015/01/298870main_SP-2008-565.pdf",
+          "title": "Columbia Crew Survival Investigation Report (NASA SP-2008-565)",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2008-01-01T00:00:00Z"
         }
-      ]
+      ],
+      "summary": {
+        "body": "Space Shuttle Columbia (STS-107) broke up during reentry on 1 February 2003. The Columbia Accident Investigation Board found that foam debris from the external tank had damaged the left wing's thermal protection during ascent.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "2008-048",
@@ -1196,7 +1293,39 @@
           "kind": "cargo",
           "operator": "NASA / SpaceX"
         }
-      ]
+      ],
+      "sources": [
+        {
+          "url": "https://www.nasa.gov/sites/default/files/atoms/files/public_summary_nasa_irt_spacex_crs-7_final.pdf",
+          "title": "NASA Independent Review Team SpaceX CRS-7 Accident Investigation Report Public Summary",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2018-03-12T00:00:00Z"
+        },
+        {
+          "url": "https://www.spacex.com/launches/crs7",
+          "title": "SpaceX: CRS-7 Mission",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/blogs/spacestation/2015/06/28/spacex-crs-7-status/",
+          "title": "NASA: SpaceX CRS-7 Status",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2015-06-28T00:00:00Z"
+        }
+      ],
+      "summary": {
+        "body": "Falcon 9 and Dragon CRS-7 were lost 139 seconds after liftoff on 28 June 2015. NASA's Independent Review Team traced the failure to a strut that secured a helium COPV in the second-stage oxygen tank.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "2016-038",
@@ -1273,7 +1402,24 @@
           "kind": "satellite",
           "operator": "Spacecom"
         }
-      ]
+      ],
+      "sources": [
+        {
+          "url": "https://www.spacex.com/updates",
+          "title": "SpaceX Updates: AMOS-6 static-fire anomaly and investigation",
+          "kind": "operator_manifest",
+          "weight": 80,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2017-01-02T00:00:00Z"
+        }
+      ],
+      "summary": {
+        "body": "On 1 September 2016 a Falcon 9 exploded on the pad at SLC-40 during propellant loading for a static-fire test, destroying Amos-6 before launch. SpaceX identified the most probable cause as a COPV liner failure that allowed oxygen to accumulate and ignite.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "sc-20170525-electron-1",
@@ -1975,8 +2121,22 @@
           "weight": 100,
           "retrieved_at": "2026-08-18T00:00:00Z",
           "published_at": "2023-09-08T00:00:00Z"
+        },
+        {
+          "url": "https://www.spacex.com/launches/starship-flight-test",
+          "title": "SpaceX: Starship Flight Test (IFT-1)",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
         }
-      ]
+      ],
+      "summary": {
+        "body": "Starship Super Heavy IFT-1 lifted off from Boca Chica on 20 April 2023 and was lost during ascent. The FAA closed the mishap investigation after citing multiple root causes and 63 corrective actions.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     },
     {
       "public_id": "2023-098",
@@ -2104,7 +2264,14 @@
           "weight": 70,
           "retrieved_at": "2026-08-18T00:00:00Z"
         }
-      ]
+      ],
+      "summary": {
+        "body": "Starship IFT-5 flew on 13 October 2024. Super Heavy returned to the launch site and was caught by the tower.",
+        "created_by": "human",
+        "needs_review": false,
+        "is_current": true,
+        "prompt_tag": "human"
+      }
     }
   ]
 }

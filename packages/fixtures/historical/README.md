@@ -67,22 +67,49 @@ Default rail is `class=orbital`. New Shepard NS-16 is `class=suborbital`, `featu
 
 ## Sources
 
-Attached only where a real official or catalog URL is known. Omitted when unsure (Nedelin, N-1, Soyuz T-10-1, CRS-7 IRT PDF, Amos-6). PR-A04 can add the rest.
+Attached only where a real official or catalog URL is known. Do not invent URLs. Soyuz T-10-1 still has no verified official report URL.
 
-| Launch | URL | title | kind |
-| --- | --- | --- | --- |
-| STS-51-L Challenger | https://www.nasa.gov/history/rogersrep/genindex.htm | Report of the Presidential Commission on the Space Shuttle Challenger Accident (Rogers Commission) | official_report |
-| STS-51-L Challenger | https://ntrs.nasa.gov/citations/19860015255 | NTRS Volume 1 of the Rogers Commission report | official_report |
-| STS-107 Columbia | https://ntrs.nasa.gov/citations/20030066167 | Columbia Accident Investigation Board Report | official_report |
-| STS-107 Columbia | https://www.nasa.gov/remembering-columbia-sts-107/ | NASA: Remembering the Columbia STS-107 Mission | operator_manifest |
-| Ariane V88 | https://esamultimedia.esa.int/docs/esa-x-1819eng.pdf | ARIANE 5 Flight 501 Failure — Report by the Inquiry Board | official_report |
-| Ariane V88 | https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report | ESA press presentation of the Inquiry Board report | official_report |
-| Starship IFT-1 | https://www.faa.gov/newsroom/faa-closes-spacex-starship-mishap-investigation | FAA Closes SpaceX Starship Mishap Investigation | official_report |
-| Electron first | https://rocketlabcorp.com/missions/launches/its-a-test/ | Rocket Lab: It's a Test | operator_manifest |
-| Starship IFT-5 | https://www.spacex.com/launches/starship-flight-5 | SpaceX: Starship's Fifth Flight Test | operator_manifest |
-| Explorer 1 | https://www.nasa.gov/mission/explorer-1/ | NASA: Explorer 1 | operator_manifest |
-| Apollo 11 | https://www.nasa.gov/mission/apollo-11/ | NASA: Apollo 11 | operator_manifest |
-| Sputnik 1 | https://www.nasa.gov/history/sputnik/index.html | NASA History: Sputnik and the Dawn of the Space Age | encyclopedia |
+Weighting (failures bias toward official reports):
+
+| weight | kind | use |
+| --- | --- | --- |
+| 100 | `official_report` | Primary accident / mishap report (Rogers, CAIB, NASA IRT, FAA IFT closeout, CIA Nedelin Special Report) |
+| 90 | `official_report` | Secondary official volume or NASA History Series literature (CAIB synopsis, crew survival, Siddiqi SP-4408) |
+| 80 | `operator_manifest` | Operator investigation closeout when no public government report URL exists (Amos-6 / SpaceX Updates) |
+| 70 | `operator_manifest` | Operator or customer mission page |
+| 50 | `structured_catalog` | NSSDCA Master Catalog |
+| 40 | `encyclopedia` | NASA History articles that are not accident boards |
+
+Named-failure index (PR-A04). Human-drafted window summaries (`created_by=human`, `is_current=true`) sit on these rows.
+
+| Launch | URL | title | kind | weight |
+| --- | --- | --- | --- | --- |
+| Nedelin | https://www.archives.gov/files/declassification/iscap/pdf/2012-023-doc-4.pdf | CIA Special Report: Soviet Missile Disaster in 1960 | official_report | 100 |
+| Nedelin | https://ntrs.nasa.gov/citations/20000088626 | Challenge to Apollo (NASA SP-2000-4408) | official_report | 90 |
+| N-1 5L | https://ntrs.nasa.gov/citations/20000088626 | Challenge to Apollo (NASA SP-2000-4408) | official_report | 90 |
+| N-1 5L | https://www.nasa.gov/history/50-years-ago-national-goal-nears-fulfillment/ | NASA History: N-1 5L, 3 July 1969 | encyclopedia | 40 |
+| N-1 7L | https://ntrs.nasa.gov/citations/20000088626 | Challenge to Apollo (NASA SP-2000-4408) | official_report | 90 |
+| STS-51-L Challenger | https://www.nasa.gov/history/rogersrep/genindex.htm | Report of the Presidential Commission on the Space Shuttle Challenger Accident (Rogers Commission) | official_report | 100 |
+| STS-51-L Challenger | https://ntrs.nasa.gov/citations/19860015255 | NTRS Volume 1 of the Rogers Commission report | official_report | 100 |
+| Ariane V88 | https://esamultimedia.esa.int/docs/esa-x-1819eng.pdf | ARIANE 5 Flight 501 Failure — Report by the Inquiry Board | official_report | 100 |
+| Ariane V88 | https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report | ESA press presentation of the Inquiry Board report | official_report | 90 |
+| STS-107 Columbia | https://ntrs.nasa.gov/citations/20030066167 | Columbia Accident Investigation Board Report | official_report | 100 |
+| STS-107 Columbia | https://www.nasa.gov/history/columbia-accident-investigation-board-synopsis/ | NASA History: CAIB Synopsis | official_report | 90 |
+| STS-107 Columbia | https://www.nasa.gov/wp-content/uploads/2015/01/298870main_SP-2008-565.pdf | Columbia Crew Survival Investigation Report (NASA SP-2008-565) | official_report | 90 |
+| STS-107 Columbia | https://www.nasa.gov/remembering-columbia-sts-107/ | NASA: Remembering the Columbia STS-107 Mission | operator_manifest | 70 |
+| CRS-7 | https://www.nasa.gov/sites/default/files/atoms/files/public_summary_nasa_irt_spacex_crs-7_final.pdf | NASA IRT SpaceX CRS-7 Accident Investigation Report Public Summary | official_report | 100 |
+| CRS-7 | https://www.spacex.com/launches/crs7 | SpaceX: CRS-7 Mission | operator_manifest | 70 |
+| CRS-7 | https://www.nasa.gov/blogs/spacestation/2015/06/28/spacex-crs-7-status/ | NASA: SpaceX CRS-7 Status | operator_manifest | 70 |
+| Amos-6 | https://www.spacex.com/updates | SpaceX Updates: AMOS-6 static-fire anomaly | operator_manifest | 80 |
+| Starship IFT-1 | https://www.faa.gov/newsroom/faa-closes-spacex-starship-mishap-investigation | FAA Closes SpaceX Starship Mishap Investigation | official_report | 100 |
+| Starship IFT-1 | https://www.spacex.com/launches/starship-flight-test | SpaceX: Starship Flight Test (IFT-1) | operator_manifest | 70 |
+| Electron first | https://rocketlabcorp.com/missions/launches/its-a-test/ | Rocket Lab: It's a Test | operator_manifest | 70 |
+| Starship IFT-5 | https://www.spacex.com/launches/starship-flight-5 | SpaceX: Starship's Fifth Flight Test | operator_manifest | 70 |
+| Explorer 1 | https://www.nasa.gov/mission/explorer-1/ | NASA: Explorer 1 | operator_manifest | 70 |
+| Apollo 11 | https://www.nasa.gov/mission/apollo-11/ | NASA: Apollo 11 | operator_manifest | 70 |
+| Sputnik 1 | https://www.nasa.gov/history/sputnik/index.html | NASA History: Sputnik and the Dawn of the Space Age | encyclopedia | 40 |
+
+No public FAA Amos-6 closeout page was found; the SpaceX Updates statement is the operator investigation record. No Soviet accident-board URL was found for Nedelin or N-1.
 
 COSPAR-assigned rows also cite NSSDCA Master Catalog object pages (`structured_catalog`), e.g. https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1957-001B.
 
