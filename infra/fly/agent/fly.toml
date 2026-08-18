@@ -1,0 +1,39 @@
+# space-centre-agent — Fly scheduled Machine (files only; do not deploy from this PR).
+#
+# Schedule is the Machine `daily` interval bucket, not a wall-clock minute.
+# Do not invent 06:00 UTC. Apply when creating/updating the Machine:
+#   fly machine run --schedule=daily --restart=no
+#   fly machine update --schedule=daily
+#
+# Build from the repository root so apps/ and packages/ are in the Docker context:
+#   fly deploy --config infra/fly/agent/fly.toml --dockerfile infra/docker/agent.Dockerfile
+#
+# No [[services]] / [http_service]: this process is not an HTTP app.
+# Restarts are off — a failed run exits 1; the next daily start continues from the last good cursor.
+
+app = "space-centre-agent"
+primary_region = "iad"
+
+[build]
+  dockerfile = "../../docker/agent.Dockerfile"
+
+[env]
+  # API write gate starts off. Flip to true in E05 after the first reviewed dry-run.
+  AGENT_WRITES_ENABLED = "false"
+  # 6PN .internal is IPv6-only (inet6). No TLS terminator — http://, never https://.
+  # :8081 is the API's full-app listener (public + internal). Do not use a second base URL.
+  SC_API_BASE = "http://space-centre-api.internal:8081"
+  SC_PROMPTS_DIR = "/app/packages/prompts"
+  XAI_MODEL = "grok-4.6"
+  XAI_BASE_URL = "https://api.x.ai/v1"
+
+[processes]
+  app = "python -m agent"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[[restart]]
+  policy = "never"
+  processes = ["app"]
