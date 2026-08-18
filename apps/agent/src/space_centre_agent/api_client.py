@@ -303,6 +303,18 @@ class InternalApiClient:
     def get_launch(self, launch_id: str) -> ApiResult:
         return self._send("GET", f"/v1/launches/{launch_id}")
 
+    def get_sources(self, launch_id: str) -> ApiResult:
+        return self._send("GET", f"/v1/launches/{launch_id}/sources")
+
+    def get_summary(self, launch_id: str) -> ApiResult:
+        return self._send("GET", f"/v1/launches/{launch_id}/summary")
+
+    def get_visual(self, launch_id: str) -> ApiResult:
+        return self._send("GET", f"/v1/launches/{launch_id}/visual")
+
+    def get_vehicle(self, family_id: str) -> ApiResult:
+        return self._send("GET", f"/v1/vehicles/{family_id}")
+
     def upsert_launch(
         self,
         draft: Mapping[str, Any],

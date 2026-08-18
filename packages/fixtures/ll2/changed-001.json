@@ -1,0 +1,85 @@
+{
+  "count": 2,
+  "next": "https://ll.thespacedevs.com/2.2.0/launch/?last_updated__gte=2026-08-17T06:00:00Z&limit=100&mode=list&offset=100&ordering=last_updated",
+  "previous": null,
+  "results": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa57",
+      "url": "https://ll.thespacedevs.com/2.2.0/launch/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa57/",
+      "slug": "sputnik-1",
+      "name": "Sputnik 8K71PS | Sputnik 1",
+      "status": {
+        "id": 3,
+        "name": "Success",
+        "abbrev": "Success"
+      },
+      "last_updated": "2026-08-18T01:00:00Z",
+      "net": "1957-10-04T19:28:34Z",
+      "launch_service_provider": {
+        "id": 63,
+        "name": "Soviet Space Program",
+        "type": "Government"
+      },
+      "rocket": {
+        "id": 1,
+        "configuration": {
+          "id": 1,
+          "name": "Sputnik 8K71PS",
+          "family": "R-7",
+          "full_name": "Sputnik 8K71PS",
+          "variant": "8K71PS"
+        }
+      },
+      "mission": {
+        "id": 1,
+        "name": "Sputnik 1",
+        "description": "First artificial Earth satellite. Reached Earth orbit from Baikonur on 4 October 1957.",
+        "type": "Test Flight",
+        "orbit": {
+          "id": 8,
+          "name": "Low Earth Orbit",
+          "abbrev": "LEO"
+        }
+      }
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb66",
+      "url": "https://ll.thespacedevs.com/2.2.0/launch/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb66/",
+      "slug": "amos-6",
+      "name": "Falcon 9 v1.2 | Amos-6",
+      "status": {
+        "id": 4,
+        "name": "Launch Failure",
+        "abbrev": "Failure"
+      },
+      "last_updated": "2026-08-18T02:00:00Z",
+      "net": "2016-09-01T13:07:00Z",
+      "launch_service_provider": {
+        "id": 121,
+        "name": "SpaceX",
+        "type": "Commercial"
+      },
+      "rocket": {
+        "id": 80,
+        "configuration": {
+          "id": 164,
+          "name": "Falcon 9 v1.2",
+          "family": "Falcon",
+          "full_name": "Falcon 9 v1.2",
+          "variant": "v1.2"
+        }
+      },
+      "mission": {
+        "id": 660,
+        "name": "Amos-6",
+        "description": "Prelaunch loss of an orbital Falcon 9 and the Amos-6 satellite during a static fire. Official statement: https://www.spacex.com/updates. Report notes https://example.test/amos-6.",
+        "type": "Communications",
+        "orbit": {
+          "id": 2,
+          "name": "Geostationary Transfer Orbit",
+          "abbrev": "GTO"
+        }
+      }
+    }
+  ]
+}

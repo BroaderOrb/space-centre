@@ -1,0 +1,46 @@
+{
+  "count": 3,
+  "next": null,
+  "previous": "https://ll.thespacedevs.com/2.2.0/launch/?last_updated__gte=2026-08-17T06:00:00Z&limit=100&mode=list&ordering=last_updated",
+  "results": [
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+      "url": "https://ll.thespacedevs.com/2.2.0/launch/cccccccc-cccc-4ccc-8ccc-cccccccccc01/",
+      "slug": "electron-its-business-time",
+      "name": "Electron | It's Business Time",
+      "status": {
+        "id": 3,
+        "name": "Success",
+        "abbrev": "Success"
+      },
+      "last_updated": "2026-08-18T04:00:00Z",
+      "net": "2018-11-11T03:50:00Z",
+      "launch_service_provider": {
+        "id": 147,
+        "name": "Rocket Lab",
+        "type": "Commercial"
+      },
+      "rocket": {
+        "id": 26,
+        "configuration": {
+          "id": 26,
+          "name": "Electron",
+          "family": "Electron",
+          "full_name": "Electron",
+          "variant": ""
+        }
+      },
+      "mission": {
+        "id": 1010,
+        "name": "It's Business Time",
+        "description": "First commercial Electron launch to orbit.",
+        "type": "Dedicated Rideshare",
+        "orbit": {
+          "id": 8,
+          "name": "Low Earth Orbit",
+          "abbrev": "LEO"
+        }
+      }
+    }
+  ]
+}

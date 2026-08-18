@@ -274,6 +274,28 @@ def test_get_launches_updated_since_and_external_lookup() -> None:
     assert captured[1].url.params["externalValue"] == "ll2-sputnik"
 
 
+def test_public_read_helpers_hit_expected_paths() -> None:
+    captured: list[httpx.Request] = []
+    responses = [
+        httpx.Response(200, json={"items": []}),
+        httpx.Response(200, json={"summary": None, "pendingReview": False}),
+        httpx.Response(200, json={"familyId": "_generic", "recoveries": [], "family": {}}),
+        httpx.Response(200, json={"id": "veh", "family_id": "r-7", "display_name": "R-7", "configs": []}),
+    ]
+    with _client(responses, captured) as client:
+        client.get_sources("1957-001")
+        client.get_summary("1957-001")
+        client.get_visual("1957-001")
+        client.get_vehicle("r-7")
+    assert [req.url.path for req in captured] == [
+        "/v1/launches/1957-001/sources",
+        "/v1/launches/1957-001/summary",
+        "/v1/launches/1957-001/visual",
+        "/v1/vehicles/r-7",
+    ]
+    assert all(req.method == "GET" for req in captured)
+
+
 def test_retries_429_then_succeeds() -> None:
     captured: list[httpx.Request] = []
     responses = [

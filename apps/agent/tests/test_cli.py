@@ -5,6 +5,7 @@ import json
 import pytest
 
 from space_centre_agent.cli import main
+from space_centre_agent.pipeline import RunReport
 
 
 def test_refuses_to_start_without_key(
@@ -28,26 +29,39 @@ def test_refuses_to_start_without_service_token(
     assert "--dry-run" in err
 
 
-def test_offline_starts_without_key(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--offline"]) == 0
+def test_refuses_to_start_without_ll2_key(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
+    monkeypatch.setenv("SC_SERVICE_TOKEN", "sc_test_ab12cd34ef56gh78ij90kl")
+    monkeypatch.delenv("LL2_API_KEY", raising=False)
+    assert main([]) == 1
+    err = capsys.readouterr().err
+    assert "LL2_API_KEY" in err
+    assert "--offline" in err
+
+
+def test_offline_runs_fixture_pipeline(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--offline", "--limit", "2", "--date", "2026-08-18"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is True
     assert payload["offline"] is True
-    assert payload["dry_run"] is False
-    assert payload["tag"] == "summarize_launch@v1"
+    assert payload["dry_run"] is True
+    assert payload["limit"] == 2
+    assert payload["counts"]["launches_touched"] == 2
+    assert payload["counts"]["invocations"] == 0
     assert payload["model"] == "grok-4.6"
     assert payload["api_base"] == "http://127.0.0.1:8080"
-    assert len(payload["prompt_hash"]) == 64
 
 
 def test_dry_run_starts_without_service_token(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
-    assert main(["--dry-run"]) == 0
+    assert main(["--dry-run", "--offline", "--limit", "1", "--date", "2026-08-18"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["dry_run"] is True
-    assert payload["offline"] is False
+    assert payload["offline"] is True
     assert payload["api_base"] == "http://127.0.0.1:8080"
 
 
@@ -56,24 +70,49 @@ def test_live_start_does_not_echo_key(
 ) -> None:
     secret = "xai-live-looking-key-value"
     token = "sc_test_ab12cd34ef56gh78ij90kl"
+    ll2 = "ll2-live-looking-key-value"
     monkeypatch.setenv("XAI_API_KEY", secret)
     monkeypatch.setenv("SC_SERVICE_TOKEN", token)
-    assert main([]) == 0
+    monkeypatch.setenv("LL2_API_KEY", ll2)
+
+    def _fake_run(*_args, **_kwargs):
+        return RunReport(
+            ok=True,
+            run_id="22222222-2222-4222-8222-222222222222",
+            previous_cursor="2026-08-17T06:00:00Z",
+            cursor="2026-08-18T06:00:00Z",
+            limit=50,
+        )
+
+    monkeypatch.setattr("space_centre_agent.cli.run_daily", _fake_run)
+    assert main(["--date", "2026-08-18"]) == 0
     captured = capsys.readouterr()
     assert secret not in captured.out
     assert secret not in captured.err
     assert token not in captured.out
     assert token not in captured.err
+    assert ll2 not in captured.out
+    assert ll2 not in captured.err
     payload = json.loads(captured.out)
     assert payload["offline"] is False
-    assert payload["dry_run"] is False
-    assert payload["tag"] == "summarize_launch@v1"
+    assert payload["ok"] is True
 
 
-def test_help_mentions_offline_and_dry_run(capsys: pytest.CaptureFixture[str]) -> None:
+def test_help_mentions_offline_dry_run_and_limit(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
     assert exc.value.code == 0
     out = capsys.readouterr().out
     assert "--offline" in out
     assert "--dry-run" in out
+    assert "--limit" in out
+
+
+def test_backfill_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--offline", "--backfill"]) == 2
+    assert "backfill" in capsys.readouterr().err
+
+
+def test_limit_must_be_positive(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--offline", "--limit", "0"]) == 2
+    assert "--limit" in capsys.readouterr().err

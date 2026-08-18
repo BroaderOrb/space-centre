@@ -9,9 +9,10 @@ Default model: `grok-4.6`.
 Writes go through `/v1/internal/*` with `SC_SERVICE_TOKEN` (`launches:write` only). `Idempotency-Key` is `agent-{date}-{launch_public_id}-{prompt_tag}`.
 
 ```text
-python -m agent              # refuses without XAI_API_KEY and SC_SERVICE_TOKEN
-python -m agent --offline    # load prompts only; no xAI, no service token
-python -m agent --dry-run    # log intended writes; no POST
+python -m agent                 # incremental daily run (needs XAI, SC, LL2 keys)
+python -m agent --offline       # recorded LL2 fixtures; no xAI; dry-run writes
+python -m agent --dry-run       # log intended writes; no POST
+python -m agent --limit 20      # cap launches this run (default 50)
 ```
 
-`--offline` is for CI and local prompt checks. `--dry-run` logs intended `/v1/internal` writes and does not POST. Do not put a live key in CI.
+`--offline` replays `packages/fixtures/ll2` and does not need `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN`. `--dry-run` logs intended `/v1/internal` writes and does not POST. `--limit` bounds xAI cost. Historical backfill is not this job. Do not put a live key in CI. One LL2 quota (`LL2_API_KEY`).

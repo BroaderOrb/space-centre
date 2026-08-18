@@ -1,0 +1,46 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "dddddddd-dddd-4ddd-8ddd-dddddddddd20",
+      "url": "https://ll.thespacedevs.com/2.2.0/launch/dddddddd-dddd-4ddd-8ddd-dddddddddd20/",
+      "slug": "falcon-9-block-5-starlink-group-10-1",
+      "name": "Falcon 9 Block 5 | Starlink Group 10-1",
+      "status": {
+        "id": 1,
+        "name": "Go for Launch",
+        "abbrev": "Go"
+      },
+      "last_updated": "2026-08-18T03:30:00Z",
+      "net": "2026-08-20T18:00:00Z",
+      "launch_service_provider": {
+        "id": 121,
+        "name": "SpaceX",
+        "type": "Commercial"
+      },
+      "rocket": {
+        "id": 188,
+        "configuration": {
+          "id": 164,
+          "name": "Falcon 9",
+          "family": "Falcon 9",
+          "full_name": "Falcon 9 Block 5",
+          "variant": "Block 5"
+        }
+      },
+      "mission": {
+        "id": 9999,
+        "name": "Starlink Group 10-1",
+        "description": "Scheduled Starlink deployment.",
+        "type": "Communications",
+        "orbit": {
+          "id": 8,
+          "name": "Low Earth Orbit",
+          "abbrev": "LEO"
+        }
+      }
+    }
+  ]
+}
