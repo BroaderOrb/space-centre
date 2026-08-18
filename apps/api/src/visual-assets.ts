@@ -59,10 +59,27 @@ export function mountVisualAssets(app: Hono, assetsDir?: string | null): void {
   app.get("/assets/visual/:familyId/:file", (c) => serveVisualAsset(c, root));
 }
 
+function decodeSegment(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 function serveVisualAsset(c: Context, root: string | null): Response {
-  const familyId = c.req.param("familyId") ?? "";
-  const file = c.req.param("file") ?? "";
-  if (!FAMILY_RE.test(familyId) || !FILE_RE.test(file) || familyId.includes("..") || file.includes("..")) {
+  const familyId = decodeSegment(c.req.param("familyId") ?? "");
+  const file = decodeSegment(c.req.param("file") ?? "");
+  if (
+    familyId === null ||
+    file === null ||
+    !FAMILY_RE.test(familyId) ||
+    !FILE_RE.test(file) ||
+    familyId.includes("..") ||
+    file.includes("..") ||
+    familyId.includes("/") ||
+    file.includes("/")
+  ) {
     return c.json({ error: "not_found" }, 404);
   }
 

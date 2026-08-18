@@ -1,10 +1,14 @@
 import type { Context, Hono } from "hono";
 
+/** Pinned so a latest-bundle change cannot blank `/docs`. */
+export const SCALAR_EMBED_VERSION = "1.65.1";
+
 /**
- * Scalar reads GET /openapi.json (committed YAML, not a Hono emit).
- * CDN script so the API image does not vendor a docs SPA.
+ * Scalar reads the bundled spec. `/openapi.json` keeps filesystem $refs
+ * for the "committed file" contract; the browser cannot follow those.
  */
-const DOCS_HTML = `<!doctype html>
+export function docsHtml(): string {
+  return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -12,14 +16,18 @@ const DOCS_HTML = `<!doctype html>
     <title>Space Centre API</title>
   </head>
   <body>
-    <script id="api-reference" data-url="/openapi.json"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+    <div id="app"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@${SCALAR_EMBED_VERSION}"></script>
+    <script>
+      Scalar.createApiReference("#app", { url: "/openapi.bundle.json" });
+    </script>
   </body>
 </html>
 `;
+}
 
 export function mountDocs(app: Hono): void {
-  const page = (c: Context) => c.html(DOCS_HTML);
+  const page = (c: Context) => c.html(docsHtml());
   app.get("/docs", page);
   app.get("/docs/*", page);
 }

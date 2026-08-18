@@ -25,6 +25,7 @@ COPY packages/contracts/package.json ./packages/contracts/
 RUN pnpm install --frozen-lockfile --filter @space-centre/api... --prod
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY packages/contracts/openapi ./packages/contracts/openapi
+COPY packages/contracts/schema ./packages/contracts/schema
 COPY packages/visual-spec ./packages/visual-spec
 EXPOSE 8080 8081
 CMD ["node", "apps/api/dist/index.js"]

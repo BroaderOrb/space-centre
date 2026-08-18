@@ -25,8 +25,9 @@ pnpm --filter @space-centre/api dev
 - `GET /` — static placeholder (SPA later)
 - `GET /v1/health` — liveness, does not touch Postgres
 - `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
-- `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
-- `GET /docs` — Scalar site; reads `/openapi.json` (committed YAML, not a Hono emit)
+- `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON (`$ref`s as written)
+- `GET /openapi.bundle.json` — same spec with `../schema/*.json` inlined for the docs UI
+- `GET /docs` — pinned Scalar embed; reads `/openapi.bundle.json`
 - `GET /assets/visual/{familyId}/{lod}.{svg|png}` — bytes from `packages/visual-spec/assets` (`_generic` stub if PR-004 is late)
 - `POST/GET /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke` — HMAC keys (admin scope)
 - `GET /v1/admin/agent/runs` — admin debug list (`?status=&limit=`)

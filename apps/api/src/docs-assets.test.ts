@@ -8,6 +8,7 @@ import { createMemoryAgentRunStore } from "./agent-runs.js";
 import { createFullApp, createPublicApp } from "./app.js";
 import { createMemoryKeyStore } from "./key-store.js";
 import { generateRawApiKey, hashApiKey, keyDisplayPrefix } from "./keys.js";
+import { SCALAR_EMBED_VERSION } from "./docs.js";
 import { loadCommittedOpenApi } from "./openapi.js";
 
 type Json = Record<string, unknown>;
@@ -46,21 +47,45 @@ async function seedKey(
 }
 
 describe("docs site", () => {
-  it("GET /docs is Scalar HTML pointed at committed /openapi.json", async () => {
+  it("GET /docs is a pinned Scalar embed on a #app mount", async () => {
     for (const app of [createPublicApp(spec), createFullApp(spec)]) {
       const res = await app.request("/docs");
       assert.equal(res.status, 200);
       assert.match(res.headers.get("content-type") ?? "", /text\/html/);
       const html = await res.text();
-      assert.match(html, /openapi\.json/);
-      assert.match(html, /@scalar\/api-reference/);
+      assert.match(html, /id="app"/);
+      assert.match(html, /Scalar\.createApiReference\("#app"/);
+      assert.match(html, new RegExp(`@scalar/api-reference@${SCALAR_EMBED_VERSION}`));
+      assert.match(html, /openapi\.bundle\.json/);
+      assert.doesNotMatch(html, /cdn\.jsdelivr\.net\/npm\/@scalar\/api-reference"/);
     }
   });
 
   it("GET /docs/ also serves the docs page", async () => {
     const res = await createPublicApp(spec).request("/docs/");
     assert.equal(res.status, 200);
-    assert.match(await res.text(), /openapi\.json/);
+    assert.match(await res.text(), /createApiReference/);
+  });
+
+  it("GET /openapi.bundle.json inlines filesystem $refs; /openapi.json does not", async () => {
+    const app = createPublicApp(spec);
+    const raw = await requestJson(app, "GET", "/openapi.json");
+    const bundle = await requestJson(app, "GET", "/openapi.bundle.json");
+    assert.equal(raw.status, 200);
+    assert.equal(bundle.status, 200);
+
+    const rawLaunch = (raw.body.components as { schemas?: Record<string, Json> })?.schemas?.Launch;
+    const bundledLaunch = (bundle.body.components as { schemas?: Record<string, Json> })?.schemas?.Launch;
+    assert.equal(rawLaunch?.$ref, "../schema/launch.json");
+    assert.equal(bundledLaunch?.$ref, undefined);
+    assert.equal(bundledLaunch?.title, "Launch");
+    const idSchema = (bundledLaunch?.properties as Record<string, Json> | undefined)?.id;
+    assert.equal(idSchema?.type, "string");
+    assert.equal(idSchema?.format, "uuid");
+
+    const serialized = JSON.stringify(bundle.body);
+    assert.doesNotMatch(serialized, /\.\.\/schema\//);
+    assert.doesNotMatch(serialized, /common\.json#/);
   });
 });
 
@@ -91,11 +116,19 @@ describe("visual assets", () => {
     assert.equal(missing.status, 404);
     assert.deepEqual(missing.body, { error: "not_found" });
 
-    const traversal = await app.request("/assets/visual/../package.json");
-    assert.equal(traversal.status, 404);
-
     const extra = await requestJson(app, "GET", "/assets/visual/_generic/nested/glyph.svg");
     assert.equal(extra.status, 404);
+
+    // Encoded `..` / `%2f` must still 404 from the handler, not only URL normalization.
+    for (const path of [
+      "/assets/visual/../glyph.svg",
+      "/assets/visual/%2e%2e/package.json",
+      "/assets/visual/_generic/..%2fpackage.json",
+    ]) {
+      const blocked = await requestJson(app, "GET", path);
+      assert.equal(blocked.status, 404, path);
+      assert.deepEqual(blocked.body, { error: "not_found" });
+    }
   });
 });
 

@@ -7,6 +7,7 @@ import { defaultCatalogStore } from "./catalog-db.js";
 import type { CatalogStore } from "./catalog-store.js";
 import { getDatabaseUrl, pingPostgres } from "./db/client.js";
 import { mountDocs } from "./docs.js";
+import { bundleCommittedOpenApi } from "./openapi.js";
 import {
   createDrizzleIdempotencyStore,
   createMemoryIdempotencyStore,
@@ -109,6 +110,9 @@ export function mountPublicRoutes(
 
   app.get("/", (c) => c.html(PLACEHOLDER_HTML));
   app.get("/openapi.json", (c) => c.json(openapi));
+  // Derived view for Scalar only. /openapi.json keeps filesystem $refs.
+  const bundled = bundleCommittedOpenApi(openapi);
+  app.get("/openapi.bundle.json", (c) => c.json(bundled));
   app.get("/v1/health", (c) => c.json({ status: "ok" }));
 
   app.get("/v1/ready", async (c) => {
