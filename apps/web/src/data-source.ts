@@ -1,6 +1,8 @@
 import {
+  createTimelineClient,
   parseFamiliesMap,
   parseTimelineIndex,
+  type TimelineClient,
   type TimelineIndex,
 } from '@space-centre/timeline';
 
@@ -9,23 +11,24 @@ import familiesJson from '../../../packages/visual-spec/gen/families.json';
 
 export type TimelineDataSource = 'fixtures' | 'api';
 
+/** Fixture mode stays the default until F03 flips production. */
 export const DATA_SOURCE: TimelineDataSource =
   import.meta.env.TIMELINE_DATA_SOURCE === 'api' ? 'api' : 'fixtures';
 
-const INDEX_QUERY = 'class=orbital&includeFeatured=false';
+const live =
+  DATA_SOURCE === 'api' ? createTimelineClient({ baseUrl: '' }) : undefined;
 
 export function loadFamilies() {
   return parseFamiliesMap(familiesJson);
 }
 
+export function liveClient(): TimelineClient | undefined {
+  return live;
+}
+
 export async function loadIndex(): Promise<TimelineIndex> {
-  if (DATA_SOURCE === 'fixtures') {
+  if (!live) {
     return parseTimelineIndex(launches50);
   }
-
-  const res = await fetch(`/v1/timeline/index?${INDEX_QUERY}`);
-  if (!res.ok) {
-    throw new Error(`GET /v1/timeline/index failed: ${res.status}`);
-  }
-  return parseTimelineIndex(await res.json());
+  return live.fetchIndex();
 }

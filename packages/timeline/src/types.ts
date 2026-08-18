@@ -26,6 +26,8 @@ export interface RailLaunch extends LayoutItem {
   class: string;
   featured: boolean;
   sources: readonly SourceRef[];
+  lodAssetId?: string;
+  hasAnimation?: boolean;
 }
 
 /** Site v1 default: orbital only, never OR `featured` (Decision 13). */
@@ -111,6 +113,54 @@ export interface TimelineIndex {
   items: TimelineIndexRow[];
 }
 
+/** `GET /v1/timeline` query. `to` is exclusive. Never send `offset`. */
+export interface TimelineWindowQuery {
+  from: string;
+  to: string;
+  cursor?: string;
+  limit?: number;
+  class?: string;
+  includeFeatured?: boolean;
+}
+
+/** Fat card for the open viewport. Not a catalog row. */
+export interface TimelineCard {
+  publicId: string;
+  net: string;
+  netPrecision: string;
+  name: string;
+  vehicleFamily: string;
+  lodAssetId?: string;
+  status: string;
+  greyed: boolean;
+  featured: boolean;
+  hasAnimation: boolean;
+  class: string;
+}
+
+export interface TimelinePage {
+  items: TimelineCard[];
+  nextCursor?: string;
+  from: string;
+  to: string;
+}
+
+/**
+ * `GET /v1/launches/{id}` body we actually consume.
+ * `redirectTo` is set on a merge loser (200, not 301).
+ */
+export interface LaunchDetail {
+  id: string;
+  publicId: string;
+  name: string;
+  net: string;
+  status: string;
+  greyed: boolean;
+  class: string;
+  featured: boolean;
+  redirectTo?: string;
+}
+
 export interface ClusterOptions {
   /** Horizontal space one unstacked mark occupies. Dense years stack. */
   itemWidth?: number;
@@ -141,14 +191,17 @@ export interface RailMark {
 }
 
 /**
- * Host data hooks. Fetch signatures stay loose until D06.
+ * Host data hooks. Live mode fetches the index once, then windowed cards.
  * Pass `index` (synthetic / live) or `items`; otherwise dummy sprites.
  */
 export interface MountTimelineOptions extends LayoutOptions {
-  fetchIndex?: (query?: unknown) => Promise<unknown>;
-  fetchTimeline?: (query?: unknown) => Promise<unknown>;
-  fetchLaunch?: (id: string) => Promise<unknown>;
+  fetchIndex?: (filter?: RailFilter) => Promise<TimelineIndex>;
+  /** One card page. The mount follows `nextCursor` until `to` is covered. */
+  fetchTimeline?: (query: TimelineWindowQuery) => Promise<TimelinePage>;
+  /** One launch GET. The mount follows `redirectTo` one hop on 200. */
+  fetchLaunch?: (id: string) => Promise<LaunchDetail>;
   fetchVisual?: (id: string) => Promise<unknown>;
+  fetchSources?: (id: string) => Promise<readonly SourceRef[]>;
   /** Compact index. Default-rail filtered unless `railFilter` is passed. */
   index?: TimelineIndex;
   railFilter?: RailFilter;

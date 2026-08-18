@@ -9,6 +9,7 @@ import {
   layoutTimeline,
   MS_PER_MEAN_YEAR,
   timeToX,
+  xToTime,
   yearTicks,
 } from '../dist/layout.js';
 
@@ -29,6 +30,13 @@ describe('timeToX', () => {
     const start = Date.UTC(2010, 0, 1);
     const x = timeToX(start + MS_PER_MEAN_YEAR, start, 80, 0);
     assert.equal(x, 80);
+  });
+
+  it('inverts timeToX', () => {
+    const start = Date.UTC(1957, 0, 1);
+    const ms = Date.UTC(1969, 6, 16);
+    const x = timeToX(ms, start, 96, 48);
+    assert.ok(Math.abs(xToTime(x, start, 96, 48) - ms) < 1);
   });
 });
 

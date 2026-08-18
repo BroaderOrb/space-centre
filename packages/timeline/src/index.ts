@@ -12,8 +12,40 @@ export {
   DEFAULT_OVERSCAN_VIEWPORTS,
   visibleRailMarks,
 } from './cull.js';
+export {
+  collectTimelineWindow,
+  createTimelineClient,
+  exclusiveToDate,
+  followLaunchRedirect,
+  isoDateUtc,
+  launchUrl,
+  MAX_TIMELINE_PAGES,
+  mergeDateRanges,
+  parseLaunchDetail,
+  parseLaunchSources,
+  parseTimelineCard,
+  parseTimelinePage,
+  rangeCovered,
+  SITE_INDEX_QUERY,
+  TIMELINE_PAGE_LIMIT,
+  timelineIndexUrl,
+  timelinePageUrl,
+  utcDateMs,
+  visibleItemWindow,
+} from './client.js';
+export type {
+  DateRange,
+  TimelineClient,
+  TimelineClientOptions,
+  TimelineWindowResult,
+} from './client.js';
 export { dummyItems } from './dummy.js';
-export { itemsFromIndex, railItemsFromIndex } from './from-index.js';
+export {
+  applyLaunchDetail,
+  applyTimelineCard,
+  itemsFromIndex,
+  railItemsFromIndex,
+} from './from-index.js';
 export { loadSyntheticIndex, parseTimelineIndex } from './fixtures.js';
 export {
   canTakeoff,
@@ -31,6 +63,7 @@ export {
   MS_PER_DAY,
   MS_PER_MEAN_YEAR,
   timeToX,
+  xToTime,
   yearTicks,
 } from './layout.js';
 export {
@@ -48,6 +81,7 @@ export { defaultRailItems, matchesRailFilter } from './rail.js';
 export type { ObjectPool } from './pool.js';
 export type {
   ClusterOptions,
+  LaunchDetail,
   LayoutItem,
   LayoutOptions,
   MountTimelineOptions,
@@ -60,10 +94,13 @@ export type {
   RailMarkKind,
   ScheduledCard,
   SourceRef,
+  TimelineCard,
   TimelineHandle,
   TimelineIndex,
   TimelineIndexRow,
   TimelineLayout,
+  TimelinePage,
+  TimelineWindowQuery,
   YearCluster,
   YearTick,
 } from './types.js';

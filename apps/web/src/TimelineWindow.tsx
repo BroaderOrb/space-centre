@@ -4,7 +4,7 @@ import {
   type TimelineHandle,
 } from '@space-centre/timeline';
 
-import { loadFamilies, loadIndex } from './data-source';
+import { liveClient, loadFamilies, loadIndex } from './data-source';
 
 export function TimelineWindow() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -21,9 +21,18 @@ export function TimelineWindow() {
       try {
         const index = await loadIndex();
         if (cancelled) return;
+        const live = liveClient();
         handle = await mountTimeline(el, {
           index,
           families: loadFamilies(),
+          ...(live
+            ? {
+                fetchTimeline: live.fetchTimeline,
+                fetchLaunch: live.fetchLaunch,
+                fetchSources: live.fetchSources,
+                fetchVisual: live.fetchVisual,
+              }
+            : {}),
         });
         if (cancelled) {
           handle.destroy();

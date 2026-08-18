@@ -13,8 +13,21 @@ import type { FamiliesMap } from '@space-centre/visual-spec';
 import { createScheduledCardEl, renderScheduledCard } from './card.js';
 import { clusterYears, railMarks } from './cluster.js';
 import { cullVisible } from './cull.js';
+import {
+  collectTimelineWindow,
+  followLaunchRedirect,
+  rangeCovered,
+  SITE_INDEX_QUERY,
+  TIMELINE_PAGE_LIMIT,
+  visibleItemWindow,
+  type DateRange,
+} from './client.js';
 import { dummyItems } from './dummy.js';
-import { railItemsFromIndex } from './from-index.js';
+import {
+  applyLaunchDetail,
+  applyTimelineCard,
+  railItemsFromIndex,
+} from './from-index.js';
 import { playLaunch, scheduledCard } from './greyed.js';
 import {
   DEFAULT_END_MS,
@@ -38,6 +51,7 @@ import type {
   ScheduledCard,
   TimelineHandle,
   TimelineLayout,
+  TimelineWindowQuery,
 } from './types.js';
 import {
   GENERIC_FAMILY_ID,
@@ -94,6 +108,8 @@ async function loadFamilyTextures(
   return textures;
 }
 
+const HYDRATE_DEBOUNCE_MS = 80;
+
 export async function mountTimeline(
   el: HTMLElement,
   options: MountTimelineOptions = {},
@@ -101,8 +117,13 @@ export async function mountTimeline(
   const startMs = options.startMs ?? DEFAULT_START_MS;
   const endMs = options.endMs ?? DEFAULT_END_MS;
   const pixelsPerYear = options.pixelsPerYear ?? DEFAULT_PIXELS_PER_YEAR;
-  const items: LayoutItem[] = options.index
-    ? railItemsFromIndex(options.index, options.railFilter)
+  const index =
+    options.index ??
+    (options.fetchIndex
+      ? await options.fetchIndex(options.railFilter ?? SITE_INDEX_QUERY)
+      : undefined);
+  const items: LayoutItem[] = index
+    ? railItemsFromIndex(index, options.railFilter)
     : options.items
       ? options.items.slice()
       : dummyItems(options.dummyCount ?? DEFAULT_DUMMY_COUNT, startMs, endMs);
@@ -111,6 +132,12 @@ export async function mountTimeline(
   for (const item of items) {
     if (isRailLaunch(item)) launches.set(item.id, item);
   }
+  const railFilter = options.railFilter ?? SITE_INDEX_QUERY;
+  const hydrated: DateRange[] = [];
+  const inflightWindows = new Set<string>();
+  let hydrateTimer: ReturnType<typeof setTimeout> | undefined;
+  let destroyed = false;
+  let selectGen = 0;
 
   const families = options.families;
   const markWidth = families ? DEFAULT_GLYPH_WIDTH : SPRITE_WIDTH;
@@ -288,9 +315,59 @@ export async function mountTimeline(
   const maxScroll = (): number =>
     Math.max(0, layout.contentWidth - app.renderer.width);
 
+  const hydrateViewport = (): void => {
+    if (!options.fetchTimeline || destroyed) return;
+    const window = visibleItemWindow(
+      marks,
+      launches,
+      scrollX,
+      app.renderer.width,
+    );
+    if (!window || rangeCovered(hydrated, window.from, window.to)) return;
+    const key = `${window.from}/${window.to}`;
+    if (inflightWindows.has(key)) return;
+    inflightWindows.add(key);
+
+    const query: TimelineWindowQuery = {
+      from: window.from,
+      to: window.to,
+      limit: TIMELINE_PAGE_LIMIT,
+      class: railFilter.class,
+      includeFeatured: railFilter.includeFeatured,
+    };
+
+    void collectTimelineWindow(options.fetchTimeline, query)
+      .then((result) => {
+        if (destroyed) return;
+        for (const card of result.items) {
+          const existing = launches.get(card.publicId);
+          if (!existing) continue;
+          launches.set(card.publicId, applyTimelineCard(existing, card));
+        }
+        hydrated.push({ from: window.from, to: result.coveredTo });
+        syncViewport();
+      })
+      .catch(() => {
+        // Keep the compact index; the next scroll retries this window.
+      })
+      .finally(() => {
+        inflightWindows.delete(key);
+      });
+  };
+
+  const scheduleHydrate = (): void => {
+    if (!options.fetchTimeline) return;
+    if (hydrateTimer !== undefined) clearTimeout(hydrateTimer);
+    hydrateTimer = setTimeout(() => {
+      hydrateTimer = undefined;
+      hydrateViewport();
+    }, HYDRATE_DEBOUNCE_MS);
+  };
+
   const applyScroll = (): void => {
     world.x = -scrollX;
     syncViewport();
+    scheduleHydrate();
   };
 
   const setScrollX = (x: number): void => {
@@ -326,7 +403,7 @@ export async function mountTimeline(
     return bestDist <= 24 ? best : undefined;
   };
 
-  const selectLaunch = (launch: RailLaunch): ScheduledCard | null => {
+  const showLaunch = (launch: RailLaunch): ScheduledCard | null => {
     focusedId = launch.id;
     if (launch.greyed) {
       const card = scheduledCard(launch);
@@ -337,6 +414,55 @@ export async function mountTimeline(
     setSelection(null);
     syncViewport();
     return null;
+  };
+
+  const resolveLaunch = async (launch: RailLaunch): Promise<void> => {
+    const gen = ++selectGen;
+    let current = launches.get(launch.id) ?? launch;
+
+    if (options.fetchLaunch) {
+      try {
+        const detail = await followLaunchRedirect(
+          options.fetchLaunch,
+          launch.publicId,
+        );
+        if (destroyed || gen !== selectGen) return;
+        const survivorId = detail.redirectTo ?? detail.publicId;
+        const target =
+          launches.get(survivorId) ??
+          launches.get(detail.publicId) ??
+          current;
+        current = applyLaunchDetail(target, detail);
+        launches.set(current.publicId, current);
+        focusedId = current.id;
+      } catch {
+        // Stay on index/card data if the launch GET fails.
+      }
+    }
+
+    if (
+      current.greyed &&
+      options.fetchSources &&
+      current.sources.length === 0
+    ) {
+      try {
+        const sources = await options.fetchSources(current.publicId);
+        if (destroyed || gen !== selectGen) return;
+        current = { ...current, sources };
+        launches.set(current.publicId, current);
+      } catch {
+        // Scheduled card still works without sources.
+      }
+    }
+
+    if (destroyed || gen !== selectGen) return;
+    showLaunch(current);
+  };
+
+  const selectLaunch = (launch: RailLaunch): ScheduledCard | null => {
+    const card = showLaunch(launch);
+    void resolveLaunch(launch);
+    return card;
   };
 
   app.stage.eventMode = 'static';
@@ -441,6 +567,8 @@ export async function mountTimeline(
     getSelection: () => selection,
     play,
     destroy: () => {
+      destroyed = true;
+      if (hydrateTimer !== undefined) clearTimeout(hydrateTimer);
       app.stage.off('pointerdown', onPointerDown);
       app.stage.off('globalpointermove', onPointerMove);
       app.stage.off('pointerup', onPointerUp);

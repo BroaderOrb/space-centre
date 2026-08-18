@@ -24,6 +24,15 @@ export function timeToX(
   return padLeft + ((ms - startMs) / MS_PER_MEAN_YEAR) * pixelsPerYear;
 }
 
+export function xToTime(
+  x: number,
+  startMs: number,
+  pixelsPerYear: number,
+  padLeft = 0,
+): number {
+  return startMs + ((x - padLeft) / pixelsPerYear) * MS_PER_MEAN_YEAR;
+}
+
 export function yearTicks(
   startMs: number,
   endMs: number,

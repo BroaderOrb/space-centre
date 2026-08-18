@@ -2,7 +2,7 @@
 
 Centrepiece library (not a deployable app). PixiJS virtualized rail + takeoff player.
 
-Exports `mountTimeline(el, { fetchIndex, fetchTimeline, fetchLaunch, fetchVisual })`. Consumed by `apps/web`.
+Exports `mountTimeline(el, { fetchIndex, fetchTimeline, fetchLaunch, fetchVisual })` and `createTimelineClient`. Consumed by `apps/web`.
 
 Develops against `packages/fixtures/synthetic` and `packages/visual-spec`. Does not import Researcher or Agent.
 
@@ -24,6 +24,10 @@ Time-linear scroller with viewport culling, an object pool, and year-stack clust
 - Greyed future: desaturated, **no takeoff**. Click / `Space` / `play()` shows the scheduled card + sources (Decision 22)
 
 Not in this package yet: takeoff player (D04).
+
+## D06 — live index + windowed cards
+
+`createTimelineClient({ baseUrl })` talks same-origin `/v1`. Fetch the compact index once, hydrate visible item marks via `GET /v1/timeline`, follow opaque `nextCursor` until `to` is covered, follow merge `redirectTo` one hop on 200. Never `GET /v1/launches` catalog. Fixture mode does not construct a client.
 
 ```ts
 import {

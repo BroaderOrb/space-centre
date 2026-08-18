@@ -3,9 +3,11 @@ import { isGreyedStatus } from './greyed.js';
 import { defaultRailItems } from './rail.js';
 import {
   DEFAULT_RAIL_FILTER,
+  type LaunchDetail,
   type RailFilter,
   type RailLaunch,
   type SourceRef,
+  type TimelineCard,
   type TimelineIndex,
   type TimelineIndexRow,
 } from './types.js';
@@ -50,4 +52,39 @@ export function railItemsFromIndex(
   filter: RailFilter = DEFAULT_RAIL_FILTER,
 ): RailLaunch[] {
   return defaultRailItems(itemsFromIndex(index), filter);
+}
+
+/** Overlay a windowed card onto the compact-index rail row. */
+export function applyTimelineCard(
+  launch: RailLaunch,
+  card: TimelineCard,
+): RailLaunch {
+  const next: RailLaunch = {
+    ...launch,
+    name: card.name || launch.name,
+    status: card.status || launch.status,
+    greyed: card.greyed,
+    familyId: card.vehicleFamily || launch.familyId,
+    class: card.class || launch.class,
+    featured: card.featured,
+    net: card.net || launch.net,
+    hasAnimation: card.hasAnimation,
+  };
+  if (card.lodAssetId !== undefined) next.lodAssetId = card.lodAssetId;
+  return next;
+}
+
+export function applyLaunchDetail(
+  launch: RailLaunch,
+  detail: LaunchDetail,
+): RailLaunch {
+  return {
+    ...launch,
+    name: detail.name || launch.name,
+    status: detail.status || launch.status,
+    greyed: detail.greyed,
+    class: detail.class || launch.class,
+    featured: detail.featured,
+    net: detail.net || launch.net,
+  };
 }
