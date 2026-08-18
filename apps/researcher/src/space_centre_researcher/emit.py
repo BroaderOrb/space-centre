@@ -11,18 +11,22 @@ from typing import Any
 from space_centre_contracts import LaunchDraft
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT_PATH = PACKAGE_ROOT / "out" / "ll2.json"
 
 
-def default_out_path() -> Path:
-    return DEFAULT_OUT_PATH
+def default_out_path(source: str = "ll2") -> Path:
+    return PACKAGE_ROOT / "out" / f"{source}.json"
 
 
-def envelope(drafts: list[LaunchDraft], *, generated_at: str | None = None) -> dict[str, Any]:
+def envelope(
+    drafts: list[LaunchDraft],
+    *,
+    source: str = "ll2",
+    generated_at: str | None = None,
+) -> dict[str, Any]:
     stamp = generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {
         "generated_at": stamp,
-        "source": "ll2",
+        "source": source,
         "count": len(drafts),
         "items": drafts,
     }

@@ -17,4 +17,24 @@ python -m space_centre_researcher ll2-backfill --since 2026-08-01T00:00:00Z --ou
 
 Emits `LaunchDraft` JSON to `apps/researcher/out/` (gitignored) or stdout (`--out -`).
 
-See `docs/sources.md` for ToS, the 15/h free tier, and the paid-tier assumption.
+## JSR / GCAT ingest
+
+```text
+python -m space_centre_researcher jsr-backfill --limit 100
+python -m space_centre_researcher jsr-backfill --since 1957-10-04T00:00:00Z --out -
+```
+
+Structured TSV only (`O.tsv` / `F.tsv` / `E.tsv`). CC-BY; cite GCAT (see `docs/sources.md`).
+
+## Reconcile
+
+Match JSR drafts to existing `external_ids` (`jsr`, `cospar` series, `ll2`) via a snapshot file or `GET /v1/launches?externalSystem=&externalValue=`. Never pages the catalog. Never opens Postgres.
+
+```text
+python -m space_centre_researcher reconcile --jsr out/jsr.json --existing out/ll2.json
+python -m space_centre_researcher reconcile --jsr out/jsr.json --api http://127.0.0.1:8080
+```
+
+JSR wins historical terminal states; LL2 wins future NET. Conflicts write to `out/conflicts.json`.
+
+See `docs/sources.md` for ToS, the 15/h free tier, and GCAT attribution.

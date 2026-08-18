@@ -1,0 +1,9 @@
+#Launch_Tag	Launch_Date	LV_Type	Variant	Flight_ID	Flight	Mission	Agency	LaunchCode	Category
+# Updated 2026 Aug 18 1232:09
+1957 ALP  	1957 Oct  4 1928:34	Sputnik 8K71PS	-	M1-PS	Sputnik 1	PS-1	MVS	OS  	Sat LEO O 1
+1958 ALP  	1958 Feb  1 0347:56	Jupiter C	JunoI	RS-29    UE	Explorer 1	Explorer 1	ABMA	OS  	Sat LEO A
+1961 PHI  	1961 Aug 23 1004:10	Atlas Agena B	-	111D/6001 (AA1)	Ranger 1	NASA P-32	MSFC/AFSSD	OF40  	Sat DSO O
+1961 A ALP  	1961 Sep 13 1404	Atlas D	-	88D	MA-4	Mercury SC8A	AFSSD/STGL	OS  	Sat LEO O
+2025-179 	2025 Aug 18 1626:49	Falcon 9	Block 5	F9-123	Starlink Group 17-5	Starlink Group 17-5	SpX	OS  	Sat LEO O
+2026-U01 	2026 Dec 15s	Falcon 9	Block 5	-	Recorded Future	Recorded Future	SpX	OS  	Sat LEO O
+1962 A DEL  	1962 Q3	Vostok 8A92	-	T 15000- 07	Kosmos-7	Zenit-2 No. 4	RVSN	OS  	Sat LEO O

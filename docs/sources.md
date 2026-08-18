@@ -15,7 +15,7 @@ Adapter terms, rate limits, and attribution. Structured / licensed sources first
 
 The Space Devs publish LL2 as a structured API. Data is free to access within the published rate limits. Do not scrape `ll.thespacedevs.com` or thespacedevs.com HTML when the JSON API exists — this adapter does not.
 
-Attribute Launch Library 2 / The Space Devs ([thespacedevs.com](https://thespacedevs.com/)). Historic LL2 rows themselves cite McDowell GCAT and other public catalogs; those remain later adapters (PR-A02), not a reason to scrape LL2's website.
+Attribute Launch Library 2 / The Space Devs ([thespacedevs.com](https://thespacedevs.com/)). Historic LL2 rows themselves cite McDowell GCAT; ingest that catalog from GCAT's TSV, not by scraping LL2 HTML.
 
 Auth: `Authorization: Token <LL2_API_KEY>` from a Patreon key minted at [thespacedevs.com/supportus](https://thespacedevs.com/supportus). `GET /api-throttle/` does not count toward the quota.
 
@@ -36,11 +36,40 @@ The client paces at `LL2_RATE_LIMIT_PER_HOUR` (default **15**) and backs off on 
 
 Structured JSON only: `GET /launches/` (`mode=normal`). Incremental filter is `last_updated__gte`. No pad, crew, or detailed orbital elements are copied onto `LaunchDraft` (v1 non-goals).
 
+## Jonathan McDowell JSR / GCAT
+
+- Product: [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat/)
+- Structured launch lists (TSV): `https://planet4589.org/space/gcat/tsv/ldes/`
+- This adapter fetches **O.tsv** (orbital), **F.tsv** (orbital failures), **E.tsv** (pad explosions). Not HTML.
+
+### Terms / attribution
+
+GCAT is released under **Creative Commons CC-BY**. Use is allowed with a citation.
+
+Short citation: data from GCAT (J. McDowell, planet4589.org/space/gcat).
+
+Full citation: McDowell, Jonathan C., 2020. General Catalog of Artificial Space Objects, Release 1.8.5, https://planet4589.org/space/gcat
+
+Do **not** scrape planet4589.org HTML when the TSV exists. `retrieved_at` is stored on each emitted source row. No API key.
+
+### Rate limits
+
+Static TSV files. The client paces at `JSR_RATE_LIMIT_PER_HOUR` (default **30**) and backs off on HTTP 429 (`Retry-After` or exponential, max 4 attempts). A backfill is three GETs (O/F/E) unless incrementally re-fetched.
+
+### What we take
+
+Structured TSV only. Launch-level rows (not the object-level `launchlog.tsv`). No pad, crew, or detailed orbital elements are copied onto `LaunchDraft`.
+
+### Reconcile
+
+`researcher reconcile` matches on `external_ids` (`jsr`, `ll2`) and COSPAR series (`cospar_series` / COSPAR `public_id`). Against a live API it uses **`GET /v1/launches?externalSystem=&externalValue=`** (200 or 404) or **`GET /v1/launches/{cospar}`** — never a catalog page, never Postgres.
+
+JSR wins historical terminal states; LL2 wins future NET. Disagreements go to the conflict report; both sources stay on the draft.
+
 ## Later adapters (not in this PR)
 
 | Source | Role |
 | --- | --- |
-| Jonathan McDowell JSR / GCAT | Historical authority, COSPAR, early failures (PR-A02) |
 | Operator manifests | Config, booster serials, recovery |
 | Wikidata | Stable Q-ids, never source of truth |
 | Wikipedia / HTML primary docs | Fallback only; check robots/ToS |

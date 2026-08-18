@@ -9,7 +9,7 @@ from space_centre_contracts import LaunchDraft
 
 
 class RawRecord(TypedDict):
-    source: Literal["ll2"]
+    source: Literal["ll2", "jsr"]
     retrieved_at: str
     payload: dict[str, Any]
 
