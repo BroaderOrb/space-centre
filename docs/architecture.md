@@ -1282,7 +1282,7 @@ Authn/z is bearer keys as specified. There is no session cookie for the website.
 
 **Alerts (v1, email/Fly checks).**
 
-1. No successful `agent_runs` in 36 h.
+1. No `agent_runs` cursor-read hit in 36 h (laptop / `fly proxy` with the service key, after the first succeeded cursor; not a Fly HTTP check).
 2. API 5xx > 2% over 10 min.
 3. xAI error rate > 30% in a run (run marked failed).
 4. `/v1/ready` failing for 5 min (Neon down).
@@ -1310,8 +1310,8 @@ In-API env, not a SaaS flag product:
 4. **Researcher** fills a Neon **branch API** via POST (and `:batch` on the branch). Not promoted to prod.
 5. **F02 promote** researched catalog onto empty-or-seeded **prod** via `:batch` + `fly proxy 8081:8081`. `AGENT_WRITES_ENABLED` is still `false`.
 6. **Agent dry-run** on Fly with `AGENT_WRITES_ENABLED=false` (logs intended writes).
-7. **E05 Agent live** — human `fly secrets set AGENT_WRITES_ENABLED=true` on API then Agent (`docs/agent-writes.md`). Do not commit `true` in `fly.toml`. Incremental only. Flip web to `TIMELINE_DATA_SOURCE=api`.
-8. **Public API docs** linked from the site. Live keys issued by hand (`admin`).
+7. **E05 Agent live** — human `fly secrets set AGENT_WRITES_ENABLED=true` on API then Agent (`docs/agent-writes.md`). Do not commit `true` in `fly.toml`. Incremental only. Leave `TIMELINE_DATA_SOURCE=fixtures`.
+8. **F03 web cutover** (`TIMELINE_DATA_SOURCE=api`). Public API docs linked from the site. Live keys issued by hand (`admin`).
 
 Any later re-promote: stop the scheduled Machine, set `AGENT_WRITES_ENABLED=false`, run `:batch`, then re-enable. Do not `:batch` over a live Agent.
 
@@ -1319,7 +1319,7 @@ Any later re-promote: stop the scheduled Machine, set `AGENT_WRITES_ENABLED=fals
 
 - Web: revert `TIMELINE_DATA_SOURCE` or revert the SPA deploy (Fly immutable Machines).
 - API: previous image; migrations are forward-only and must be expand/contract (add columns nullable, then backfill, then constrain).
-- Agent: set `AGENT_WRITES_ENABLED=false` or stop the scheduled Machine. Summaries are append-only; `is_current` is never an unreviewed failure draft, so a bad prompt does not take the public card for those.
+- Agent: set `AGENT_WRITES_ENABLED=false` **and** stop the scheduled Machine if a run may be in flight. The flag is next-start only; deploy is not rollback while the secret exists. Summaries are append-only; `is_current` is never an unreviewed failure draft, so a bad prompt does not take the public card for those.
 - Keys: revoke.
 
 ### Neon backup / restore (F01 runbook, one paragraph)

@@ -27,9 +27,9 @@ Two flags, same name, two apps. Both stay false until this runbook.
 | Run this **after** F02 verify | Enable writes on empty / seed-only prod |
 | Dry-run on Fly first (`false` on the Agent) | Commit `true` in `fly.toml` |
 | Flip the **API** flag first, then the Agent | Enable the Agent while `:batch` is still open |
-| Human `fly secrets set` | Treat a deploy as “go live” — deploy reapplies `[env]` `false` |
+| Human `fly secrets set` | Treat a deploy as go-live **or** rollback — secrets override `[env]` |
 | Incremental daily (`--limit` 50) | Historical backfill / `--backfill` |
-| Stop the Machine **or** set the Agent flag `false` to roll back | `:batch` over a live Agent |
+| Set the Agent flag `false` **and** `fly machine stop` if a run may be in flight | `:batch` over a live Agent |
 
 Python never receives `DATABASE_URL`. The Agent writes only through `SC_API_BASE` (`http://space-centre-api.internal:8081`) with `SC_SERVICE_TOKEN` (`launches:write`).
 
@@ -43,12 +43,18 @@ Python never receives `DATABASE_URL`. The Agent writes only through `SC_API_BASE
 2. Fly `space-centre-api` is up. `GET /v1/ready` is 200. One Machine (Decision 19).
 3. Both flags are still **false**. E05 has not flipped them.
 
+The API Machine is always on; ssh is fine. The Agent is a scheduled Machine (`[[restart]] policy = "never"`) and is **stopped** between `daily` buckets. Do not `fly ssh console` it — that needs a running process, and `fly machine start` to make ssh work **runs** `python -m agent`. `fly secrets list` shows names only.
+
 ```text
+# API (always-on)
 fly ssh console -a space-centre-api -C "printenv AGENT_WRITES_ENABLED"
-fly ssh console -a space-centre-agent -C "printenv AGENT_WRITES_ENABLED"
+
+# Agent — committed [env], then confirm the enable secret is not set
+fly config env -a space-centre-agent
+fly secrets list -a space-centre-agent
 ```
 
-Expect empty or `false` on the API. Expect `false` on the Agent (`fly.toml` `[env]`). If either is `true`, stop — someone already enabled writes.
+API `printenv` should be empty or `false`. Agent `fly config env` should show `AGENT_WRITES_ENABLED=false` from `[env]`. `AGENT_WRITES_ENABLED` must be **absent** from `fly secrets list` on the Agent. If the API is `true` or the Agent secret name is listed, stop — someone already enabled writes. After a later secret flip, the runtime proof is the next start’s stdout `"dry_run"` (see Dry-run / Enable), not ssh.
 
 4. `space-centre-agent` image is deployed from the repo root. Schedule is the Machine **`daily` interval bucket**, not 06:00 UTC. Restarts are **off**.
 
@@ -74,11 +80,11 @@ fly machine start <id> -a space-centre-agent
 fly logs -a space-centre-agent
 ```
 
-Expect `dry-run skip POST|PATCH|PUT /v1/internal/...` (including `.../agent/runs` and `.../maintenance/prune-usage`). The process prints one JSON report with `"dry_run": true` and exits 0. **No** new `agent_runs` row — `start_run` is a write.
+`cli.main` sets `space_centre_agent` to INFO on stdout. Expect `dry-run skip POST|PATCH|PUT /v1/internal/...` (including `.../agent/runs` and `.../maintenance/prune-usage`) and one JSON object per launch (`"event": "launch"`). The last stdout line is `cli.main`’s report: `"dry_run": true` (plus `ok`, `counts`, `model`, `api_base`). That last object has **no** `service` / `event` keys — do not grep `event=run` for the process result. Exit 0. **No** new `agent_runs` row — `start_run` is a write.
 
-Review the intended upsert / PATCH / summary / sources keys. `Idempotency-Key` is `agent-{date}-{launch_public_id}-{prompt_tag}`. A failed dry-run exits 1; the next daily start continues from the last **successful** cursor (none yet).
+Review the skip lines’ paths and `Idempotency-Key` values (`agent-{date}-{launch_public_id}-{prompt_tag}`). A failed dry-run exits 1; the next daily start continues from the last **successful** cursor (none yet).
 
-Do not flip flags until that log looks like the incremental set you meant to write.
+Do not flip flags until those skip keys look like the incremental set you meant to write.
 
 ---
 
@@ -101,7 +107,7 @@ Expect `true`. An unauthenticated `:batch` on the tunnel is still **401**. With 
 fly secrets set AGENT_WRITES_ENABLED=true -a space-centre-agent
 ```
 
-The Agent is not an HTTP app. The secret applies on the **next** Machine start (daily bucket or the command below).
+The Agent is not an HTTP app. The secret applies on the **next** Machine start (daily bucket or the command below). `writes_enabled()` is read once in `cli.main`; flipping the secret does not preempt a process that already started.
 
 ```text
 # 4. First live run (or wait for the next daily start)
@@ -109,7 +115,7 @@ fly machine start <id> -a space-centre-agent
 fly logs -a space-centre-agent
 ```
 
-Expect **no** `dry-run skip` on writes. One JSON object per launch processed and one `{ "service": "agent", "event": "run", "ok": true, "dry_run": false, ... }`. Exit 0. A successful run **PATCHes** the run to `status=succeeded` (cursor + counts) and then **POSTs** `/v1/internal/maintenance/prune-usage`.
+Expect **no** `dry-run skip` on writes. Per-launch `"event": "launch"` JSON still appears. The last stdout line is the `cli.main` report with `"dry_run": false` and `"ok": true`. Exit 0. A successful run **PATCHes** the run to `status=succeeded` (cursor + counts) and then **POSTs** `/v1/internal/maintenance/prune-usage`.
 
 On unhandled exception the Agent PATCHes `status=failed` and exits 1. Fly does not restart it. The next daily start retries failed candidates (upserts are idempotent) from the last **successful** cursor.
 
@@ -138,7 +144,7 @@ curl.exe -sS -H "Authorization: Bearer $env:SC_SERVICE_TOKEN" `
   "$env:SC_API_BASE/v1/internal/agent/runs?status=succeeded&limit=1"
 ```
 
-`items[0]` is newest succeeded first. Expect `status=succeeded`, a `cursor`, `finished_at`, and `counts` (`launches_touched`, `invocations`, `errors`). Empty `items` means the live run has not succeeded — do not treat that as green.
+This list is the incremental **cursor-read**: `?status=succeeded` **drops** succeeded rows whose cursor is null/empty (nothing advanced). Expect `items[0]` with `status=succeeded`, a **non-empty** `cursor`, `finished_at`, and `counts` (`launches_touched`, `invocations`, `errors`). Empty `items` means no cursor to resume from — the process may still have exited 0. Do not treat empty as green, and do not page yet.
 
 Spot-check a touched launch on the public tree (no service key):
 
@@ -176,11 +182,11 @@ Run records live on the API (not in Agent-local files):
 | `agent_runs` | `POST/GET/PATCH /v1/internal/agent/runs` | `id`, `status`, `started_at`, `finished_at`, `cursor`, `previous_cursor`, `counts`, `error` |
 | `prompt_invocations` | `POST /v1/internal/agent/invocations` | `run_id`, `launch_id`, `tag`, `prompt_hash`, `model`, `tokens_in`, `tokens_out`, `ok`, `error` |
 
-Stdout is structured JSON (Fly collects). One object per launch + one `event=run` per process. Never log `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN`.
+Stdout is structured JSON (Fly collects): `dry-run skip …` lines, one `"event": "launch"` object per launch, and `cli.main`’s final report (`dry_run`, `ok`, `counts`). Never log `XAI_API_KEY`, `LL2_API_KEY`, or `SC_SERVICE_TOKEN`.
 
-**v1 alert this PR owns:** no successful `agent_runs` in **36 h**.
+**v1 alert this PR owns:** no `agent_runs` **cursor-read** hit in **36 h**.
 
-The `daily` bucket is not a wall-clock minute, so 24 h is too tight. 36 h is one missed daily plus slack. Failed rows do not count. Empty `items` after enable counts as a miss.
+The `daily` bucket is not a wall-clock minute, so 24 h is too tight. 36 h is one missed daily plus slack. Failed rows do not count. `GET ?status=succeeded&limit=1` is the cursor-read: it **omits** succeeded rows with a null/empty cursor, so empty `items` is “no resume cursor”, not “the job never ran.” Arm the poll **after** Verify sees a succeeded row **with a cursor**. Do not arm in the hour you enable.
 
 ```text
 # same tunnel + SC_SERVICE_TOKEN as Verify
@@ -188,7 +194,9 @@ curl -sS -H "Authorization: Bearer $SC_SERVICE_TOKEN" \
   "$SC_API_BASE/v1/internal/agent/runs?status=succeeded&limit=1"
 ```
 
-Page `items[0].finished_at` (fallback `started_at`). Alert if missing or older than 36 h. Wire that poll as email / a Fly check against the **tunneled or 6PN** full app — `/v1/internal/*` is **404** on public `:8080`. The Agent Machine has no HTTP service; do not health-check it on a port.
+Then page if `items` is empty or `items[0].finished_at` (fallback `started_at`) is older than 36 h.
+
+This is a laptop / `fly proxy 8081:8081` or 6PN cron with the service key. It is **not** a Fly `[http_service.checks]` entry: `/v1/internal/*` is 404 on public `:8080`, `:8081` is unpublished, and Fly HTTP checks cannot send `Authorization: Bearer`. The Agent Machine has no HTTP service.
 
 Other v1 alerts (architecture §Observability; not enabled by this flag flip): API 5xx > 2% / 10 min; xAI error rate > 30% in a run (that run is `failed`); `/v1/ready` failing 5 min; Neon storage or connection exhaustion.
 
@@ -196,18 +204,22 @@ Other v1 alerts (architecture §Observability; not enabled by this flag flip): A
 
 ## Rollback
 
-Either is enough to stop new catalog writes:
+The Agent flag is read once in `cli.main`. A secret flip does **not** preempt an in-flight `python -m agent`. `fly deploy` is **not** a rollback while the enable secret still exists (secrets override `[env]`).
 
-1. `fly secrets set AGENT_WRITES_ENABLED=false -a space-centre-agent` (or `fly secrets unset` — `[env]` is still `"false"`).
-2. Stop the scheduled Machine: `fly machine stop <id> -a space-centre-agent`.
+To stop new catalog writes:
 
-Then close `:batch` only if you also want promote unblocked:
+1. `fly secrets set AGENT_WRITES_ENABLED=false -a space-centre-agent` (or `fly secrets unset` — pinned `[env]` `"false"` remains). This applies on the **next** start only.
+2. If a run might be in flight: `fly machine stop <id> -a space-centre-agent`. That is the immediate kill switch.
+
+Reopen `:batch` / unset the API live-writer gate **only if** you want promote unblocked:
 
 ```text
 fly secrets set AGENT_WRITES_ENABLED=false -a space-centre-api
 ```
 
-Wait for the API Machine to restart. Confirm `printenv` is `false` / empty.
+On the API, `false` / unset **opens** `:batch`. `true` is what returns 409 `{ "error": "agent_live" }`. This step is promote-only; it does not stop the Agent.
+
+Wait for the API Machine to restart. Confirm API via `printenv` (`false` / empty). Confirm the Agent secret is gone with `fly secrets list` (name absent after unset), or the next start’s last stdout line `"dry_run": true`. Do not ssh the scheduled Machine.
 
 Summaries are append-only. A bad prompt does not take the public card for `failure*` (never `is_current` without review). A bad **success** summary is the last `is_current` until a later run or a human overwrite — rollback does not un-write it. Neon PITR is `docs/adr/0001-neon.md`.
 

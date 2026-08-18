@@ -1,11 +1,26 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import pytest
 
-from space_centre_agent.cli import main, writes_enabled
+from space_centre_agent.cli import configure_logging, main, writes_enabled
 from space_centre_agent.pipeline import RunReport
+
+
+def _report_json(stdout: str) -> dict:
+    for line in reversed(stdout.splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict) and "dry_run" in payload:
+            return payload
+    raise AssertionError(f"no agent report JSON in stdout:\n{stdout}")
 
 
 def test_refuses_to_start_without_key(
@@ -44,7 +59,9 @@ def test_refuses_to_start_without_ll2_key(
 
 def test_offline_runs_fixture_pipeline(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--offline", "--limit", "2", "--date", "2026-08-18"]) == 0
-    payload = json.loads(capsys.readouterr().out)
+    out = capsys.readouterr().out
+    assert "dry-run skip" in out
+    payload = _report_json(out)
     assert payload["ok"] is True
     assert payload["offline"] is True
     assert payload["dry_run"] is True
@@ -60,7 +77,7 @@ def test_dry_run_starts_without_service_token(
 ) -> None:
     monkeypatch.setenv("XAI_API_KEY", "xai-live-looking-key-value")
     assert main(["--dry-run", "--offline", "--limit", "1", "--date", "2026-08-18"]) == 0
-    payload = json.loads(capsys.readouterr().out)
+    payload = _report_json(capsys.readouterr().out)
     assert payload["dry_run"] is True
     assert payload["offline"] is True
     assert payload["api_base"] == "http://127.0.0.1:8080"
@@ -94,7 +111,7 @@ def test_live_start_does_not_echo_key(
     assert token not in captured.err
     assert ll2 not in captured.out
     assert ll2 not in captured.err
-    payload = json.loads(captured.out)
+    payload = _report_json(captured.out)
     assert payload["offline"] is False
     assert payload["ok"] is True
 
@@ -156,7 +173,7 @@ def test_falsey_writes_flag_is_dry_run_even_with_token(
     monkeypatch.setattr("space_centre_agent.cli.run_daily", _fake_run)
     assert main(["--date", "2026-08-18"]) == 0
     assert seen["dry_run"] is True
-    payload = json.loads(capsys.readouterr().out)
+    payload = _report_json(capsys.readouterr().out)
     assert payload["dry_run"] is True
 
 
@@ -181,5 +198,17 @@ def test_falsey_writes_flag_starts_without_service_token(
 
     monkeypatch.setattr("space_centre_agent.cli.run_daily", _fake_run)
     assert main(["--date", "2026-08-18"]) == 0
-    payload = json.loads(capsys.readouterr().out)
+    payload = _report_json(capsys.readouterr().out)
     assert payload["dry_run"] is True
+
+
+def test_configure_logging_emits_info_on_stdout(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_logging()
+    logging.getLogger("space_centre_agent.api").info(
+        "dry-run skip POST /v1/internal/agent/runs idempotency_key=agent-test"
+    )
+    out = capsys.readouterr().out
+    assert "dry-run skip POST /v1/internal/agent/runs" in out
+    assert "httpx" not in out

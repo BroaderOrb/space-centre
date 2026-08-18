@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 from datetime import UTC, datetime
@@ -17,6 +18,29 @@ from space_centre_agent.xai_client import DEFAULT_MODEL, MissingApiKeyError, Xai
 # Agent-side dry-run only. space-centre-api keeps its own copy for :batch 409.
 _WRITES_TRUTHY = frozenset({"1", "true", "yes", "on"})
 _WRITES_FALSY = frozenset({"0", "false", "no", "off", ""})
+
+
+class _CurrentStdoutHandler(logging.Handler):
+    """Write to the live sys.stdout (pytest replaces the stream per test)."""
+
+    terminator = "\n"
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            sys.stdout.write(self.format(record) + self.terminator)
+        except Exception:
+            self.handleError(record)
+
+
+def configure_logging() -> None:
+    """INFO on stdout so Fly shows dry-run skips and per-launch JSON. Default is WARNING."""
+    log = logging.getLogger("space_centre_agent")
+    if not any(isinstance(handler, _CurrentStdoutHandler) for handler in log.handlers):
+        handler = _CurrentStdoutHandler()
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        log.addHandler(handler)
+    log.setLevel(logging.INFO)
+    log.propagate = False
 
 
 def writes_enabled(raw: str | None = None) -> bool:
@@ -95,6 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    configure_logging()
     if args.backfill:
         print("historical backfill is not this pipeline", file=sys.stderr)
         return 2

@@ -6,13 +6,13 @@ Talks only to `SC_API_BASE` (prod: `http://space-centre-api.internal:8081`). 6PN
 
 Fly secrets (names only): `XAI_API_KEY`, `LL2_API_KEY`, `SC_SERVICE_TOKEN`. Falsey `AGENT_WRITES_ENABLED` dry-runs `python -m agent` (no POST). The API flag is separate (`:batch` `409 agent_live`).
 
-`infra/fly/agent/fly.toml` pins `AGENT_WRITES_ENABLED = "false"`. Do not commit `true`. First live run is a human secret flip **after F02** — [`docs/agent-writes.md`](../../docs/agent-writes.md). Rollback is that flag or stopping the Machine.
+`infra/fly/agent/fly.toml` pins `AGENT_WRITES_ENABLED = "false"`. Do not commit `true`. First live run is a human secret flip **after F02** — [`docs/agent-writes.md`](../../docs/agent-writes.md). Rollback is that flag (next start) **and** `fly machine stop` if a run may be in flight. Deploy is not rollback while the secret exists.
 
 Default model: `grok-4.6`.
 
 Writes go through `/v1/internal/*` with `SC_SERVICE_TOKEN` (`launches:write` only). `Idempotency-Key` is `agent-{date}-{launch_public_id}-{prompt_tag}`.
 
-A successful run PATCHes `agent_runs` (`status=succeeded`, cursor, counts) then `POST /v1/internal/maintenance/prune-usage` (90-day `usage_events` + expired `idempotency_keys`). Invocations carry prompt tag/hash, model, and token counts. Alert if no succeeded run in **36 h** (`GET /v1/internal/agent/runs?status=succeeded&limit=1` on `:8081`).
+A successful run PATCHes `agent_runs` (`status=succeeded`, cursor, counts) then `POST /v1/internal/maintenance/prune-usage` (90-day `usage_events` + expired `idempotency_keys`). Invocations carry prompt tag/hash, model, and token counts. After Verify sees a succeeded **cursor**, alert if that cursor-read (`GET /v1/internal/agent/runs?status=succeeded&limit=1` on tunneled `:8081`) is empty or older than **36 h**. Not a Fly HTTP check.
 
 ```text
 python -m agent                 # incremental daily run (needs XAI, SC, LL2 keys)
