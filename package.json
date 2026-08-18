@@ -1,0 +1,14 @@
+{
+  "name": "space-centre",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "echo \"lint: not wired yet\"",
+    "typecheck": "echo \"typecheck: not wired yet\"",
+    "generate": "echo \"generate: not wired yet\"",
+    "test": "echo \"test: not wired yet\""
+  }
+}

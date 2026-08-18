@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Node
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+apps/researcher/out/
+
+# Tooling
+.pnpm-store/
+uv.lock.bak

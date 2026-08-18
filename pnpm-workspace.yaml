@@ -1,0 +1,7 @@
+packages:
+  - "apps/api"
+  - "apps/web"
+  - "packages/contracts"
+  - "packages/visual-spec"
+  - "packages/timeline"
+  - "packages/fixtures"

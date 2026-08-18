@@ -1,0 +1,13 @@
+[project]
+name = "space-centre-agent"
+version = "0.0.0"
+description = "Daily production updater. xAI + internal API. No database DSN."
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/space_centre_agent"]

@@ -1,0 +1,12 @@
+[project]
+name = "space-centre"
+version = "0.0.0"
+description = "Space Centre monorepo — Python workspace for Researcher and Agent"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["apps/researcher", "apps/agent"]
+
+[dependency-groups]
+dev = []
