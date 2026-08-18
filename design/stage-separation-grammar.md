@@ -71,9 +71,16 @@ Plume follows [`rocket-depiction-rules.md`](rocket-depiction-rules.md). Every bu
 | `second_ignition` | that stage’s `seco` |
 | `boostback` | `min(t + 0.12, next beat on that stage)` |
 | `entry` | `min(t + 0.12, next beat on that stage)` |
-| `landing` | **contact**, not the beat: stage sample `y` ≤ `landings[].` target y (default `0`) |
+| `landing` | **contact**, not the beat: sample `y` ≤ the cutoff height below |
 
-`landing` is burn **start**. Contact is track data (`y` at the mark). Never after a freeze; never on greyed.
+`landing` is burn **start**. Contact is track data. Never after a freeze; never on greyed.
+
+Landing plume cutoff height is a **player rule** from `method`. PR-004 `LandingTarget` is `{ stageId, method, x }` — **do not add `landings[].y`**.
+
+| `method` | Plume off when sample `y` ≤ |
+| --- | --- |
+| `rtls` / `asds` | `0` |
+| `catch` | `≈ 0.18` (catch tracks never reach `y = 0`) |
 
 ## How a `sep` looks
 
@@ -189,7 +196,7 @@ Do **not** hide a stage because it failed. Failure freeze holds the last sample,
 | --- | --- | --- |
 | `rtls` | `-0.40` | Uprange of pad origin |
 | `asds` | `+1.40` | Downrange, still in family frame |
-| `catch` | `-0.35` (`y` contact `≈ 0.18`) | Mark only |
+| `catch` | `-0.35` | Mark only. Contact / plume-off at `y ≈ 0.18` (player rule, not a schema `y`) |
 | `parachute` | n/a | Slow −Y after `sep`; no landing burn |
 | `none` | — | Expend path |
 

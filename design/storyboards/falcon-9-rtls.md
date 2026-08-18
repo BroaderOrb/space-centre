@@ -129,7 +129,7 @@ When `method: asds`:
 - Entry + landing burn still happen; contact at `(+1.40, 0)`.
 - Still a 2 px mark, never a barge drawing.
 
-Catch (`method: catch`) uses the RTLS path with contact at `(-0.35, 0.18)`. Mark only — no tower.
+Catch (`method: catch`) uses the RTLS path with contact at `(-0.35, 0.18)`. Landing plume off when sample `y` ≤ `0.18` — the catch never reaches `y = 0`, so the RTLS default cutoff would leave the plume on. Mark only — no tower. Do not add `landings[].y`.
 
 ## Side cores (Falcon Heavy)
 
