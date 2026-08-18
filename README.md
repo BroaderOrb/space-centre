@@ -38,9 +38,10 @@ infra/                 Fly + Docker
 ```text
 just postgres     # Docker Postgres 16
 just api          # Hono on 127.0.0.1:8080 (all routes; no DB required)
+just web          # Vite fixture-mode site (synthetic 50; no API required)
 ```
 
-`just migrate` applies Drizzle SQL in `apps/api` to Compose Postgres. `just seed` lands with a later Track B PR. Python never opens Postgres.
+`just web-api` points the site at the live catalog on `:8080`. Production serves the Vite build from the API image at `/` with `TIMELINE_DATA_SOURCE=api`. `just migrate` applies Drizzle SQL in `apps/api` to Compose Postgres. `just seed` lands with a later Track B PR. Python never opens Postgres.
 
 ## Conventions
 

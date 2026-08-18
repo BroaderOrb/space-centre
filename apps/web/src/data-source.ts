@@ -11,7 +11,7 @@ import familiesJson from '../../../packages/visual-spec/gen/families.json';
 
 export type TimelineDataSource = 'fixtures' | 'api';
 
-/** Fixture mode stays the default until F03 flips production. */
+/** Production Vite build / API image defaults to api. Local `vite` stays fixtures. */
 export const DATA_SOURCE: TimelineDataSource =
   import.meta.env.TIMELINE_DATA_SOURCE === 'api' ? 'api' : 'fixtures';
 

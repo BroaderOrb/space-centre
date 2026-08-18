@@ -6,6 +6,7 @@ import { getDatabaseUrl, getDb } from "./db/client.js";
 import { usageEvents } from "./db/schema.js";
 import type { ApiKeyRow } from "./key-store.js";
 import { isHttpMethod, type HttpMethod } from "./launch-logic.js";
+import { isPublicSitePath } from "./spa.js";
 import { lt } from "drizzle-orm";
 
 export type UsageRecord = {
@@ -105,6 +106,7 @@ export function createUsageRecorder(runtime: AuthRuntime, store: UsageStore) {
     await next();
     const method = c.req.method;
     if (!isHttpMethod(method)) return;
+    if (method === "GET" && isPublicSitePath(c.req.path)) return;
     let bytes = 0;
     try {
       const len = c.res.headers.get("content-length");

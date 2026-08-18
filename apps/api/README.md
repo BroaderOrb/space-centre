@@ -22,7 +22,8 @@ Fly Proxy gives every IP (public and Flycast) the same port map. Publishing `:80
 pnpm --filter @space-centre/api dev
 ```
 
-- `GET /` — static placeholder (SPA later)
+- `GET /`, `GET /about` — Vite SPA from `WEB_DIST` (or `apps/web/dist`). Placeholder HTML if no build is present. Production image bakes `TIMELINE_DATA_SOURCE=api`
+- `GET /assets/*` — hashed SPA assets from the Vite build; `/assets/visual/*` from `packages/visual-spec/assets`. Site GETs are not rate-limited or metered (a rail load would blow the anonymous 60/min bucket)
 - `GET /v1/health` — liveness, does not touch Postgres
 - `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON

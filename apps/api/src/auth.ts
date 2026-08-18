@@ -12,6 +12,7 @@ import {
   limitForScopes,
   type RateLimiter,
 } from "./rate-limit.js";
+import { isPublicSitePath } from "./spa.js";
 
 export type AuthRuntime = {
   pepper: string;
@@ -71,6 +72,11 @@ export type GateOptions = {
 
 export function createGate(runtime: AuthRuntime, options: GateOptions) {
   return async function gate(c: Context, next: Next) {
+    if (c.req.method === "GET" && isPublicSitePath(c.req.path)) {
+      await next();
+      return;
+    }
+
     const raw = parseBearer(c.req.header("authorization"));
     let key: ApiKeyRow | null = null;
     let invalidBearer = false;

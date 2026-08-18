@@ -1,5 +1,6 @@
 # space-centre-api
 #
+# `/` is the Vite SPA (baked TIMELINE_DATA_SOURCE=api). `/v1` is the API.
 # Two Hono trees, two Machine ports (architecture Decision 10):
 #   :8080  public-only — Anycast [http_service] (80/443 → 8080)
 #   :8081  full app    — process listen only, not a Fly Proxy service

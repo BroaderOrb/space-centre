@@ -77,14 +77,20 @@ function fixtureVisualAssets(enabled: boolean): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, ['TIMELINE_', 'VITE_']);
-  const dataSource =
-    (process.env.TIMELINE_DATA_SOURCE ?? env.TIMELINE_DATA_SOURCE) === 'api'
-      ? 'api'
-      : 'fixtures';
+  const explicit = process.env.TIMELINE_DATA_SOURCE ?? env.TIMELINE_DATA_SOURCE;
+  const dataSource: 'api' | 'fixtures' =
+    explicit === 'api' || explicit === 'fixtures'
+      ? explicit
+      : mode === 'production'
+        ? 'api'
+        : 'fixtures';
 
   return {
     envDir: repoRoot,
     envPrefix: ['VITE_', 'TIMELINE_'],
+    define: {
+      'import.meta.env.TIMELINE_DATA_SOURCE': JSON.stringify(dataSource),
+    },
     plugins: [react(), fixtureVisualAssets(dataSource === 'fixtures')],
     resolve: {
       alias: {

@@ -199,7 +199,7 @@ Re-run `researcher promote --dry-run` (same exported env). Expect `same` (or `up
 
 Dry-run `remote-only` after promote should still list those `sc-synth-*` ids. A matching promoted-only `count` on a seeded target means seed rows disappeared (wrong) or you are looking at a different API.
 
-Leave `AGENT_WRITES_ENABLED=false`. Leave `TIMELINE_DATA_SOURCE=fixtures` until F03. Agent dry-run and E05 are later.
+Leave `AGENT_WRITES_ENABLED=false`. F03 serves the SPA from the API image with `TIMELINE_DATA_SOURCE=api`. Agent dry-run and E05 keep the future slate current (LL2).
 
 ---
 

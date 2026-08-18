@@ -1300,7 +1300,7 @@ In-API env, not a SaaS flag product:
 
 - `PUBLIC_READ_ENABLED=true`
 - `AGENT_WRITES_ENABLED=false` until the first dry-run on prod is reviewed
-- `TIMELINE_DATA_SOURCE=fixtures|api` in `apps/web` (fixtures = synthetic, then historical)
+- `TIMELINE_DATA_SOURCE=fixtures|api` in `apps/web` (local `vite` defaults to fixtures; production build / API image defaults to api)
 
 ### Stages
 

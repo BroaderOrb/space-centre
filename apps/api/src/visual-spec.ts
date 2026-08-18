@@ -30,6 +30,23 @@ export function resolveVisualSpecGenDir(): string | null {
   return null;
 }
 
+/** Bytes for GET /assets/visual. YAML stays authoring-only. */
+export function resolveVisualSpecAssetsDir(): string | null {
+  const fromEnv = process.env.VISUAL_ASSETS_DIR;
+  if (fromEnv && existsSync(fromEnv)) return fromEnv;
+
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    join(here, "../../../packages/visual-spec/assets"),
+    join(process.cwd(), "packages/visual-spec/assets"),
+    join(process.cwd(), "../../packages/visual-spec/assets"),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 export function loadVisualFamilies(dir?: string | null): Map<string, FamilySpec> {
   const families = new Map<string, FamilySpec>();
   families.set(DEFAULT_FAMILY_ID, { ...GENERIC_FAMILY });

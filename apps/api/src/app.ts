@@ -20,7 +20,14 @@ import {
   createUsageRecorder,
   type UsageStore,
 } from "./usage.js";
-import { loadVisualFamilies, type FamilySpec } from "./visual-spec.js";
+import {
+  serveAbout,
+  serveHome,
+  serveVisualAsset,
+  serveWebAsset,
+  resolveWebRoot,
+} from "./spa.js";
+import { loadVisualFamilies, resolveVisualSpecAssetsDir, type FamilySpec } from "./visual-spec.js";
 import { mountCatalogWriterRoutes } from "./write-routes.js";
 
 /**
@@ -30,6 +37,7 @@ import { mountCatalogWriterRoutes } from "./write-routes.js";
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
  * Catalog reads/writes are real. Agent run/invocation routes stay 501 (PR-B07).
+ * `/` is the Vite SPA when WEB_DIST (or apps/web/dist) exists.
  * Hono does not emit a spec.
  */
 
@@ -46,20 +54,10 @@ export type AppOptions = {
   idempotencyStore?: IdempotencyStore;
   visualFamilies?: Map<string, FamilySpec>;
   agentWritesEnabled?: boolean;
+  /** Vite `apps/web/dist`. `null` forces the placeholder (no leftover local dist). */
+  webRoot?: string | null;
+  visualAssetsRoot?: string | null;
 };
-
-const PLACEHOLDER_HTML = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Space Centre</title>
-  </head>
-  <body>
-    <p>Space Centre</p>
-    <p><a href="/v1/health">/v1/health</a> · <a href="/openapi.json">/openapi.json</a></p>
-  </body>
-</html>
-`;
 
 function stub(c: Context) {
   return c.json({ error: "not_implemented" }, 501);
@@ -86,7 +84,7 @@ function defaultIdempotencyStore(): IdempotencyStore {
   return getDatabaseUrl() ? createDrizzleIdempotencyStore() : createMemoryIdempotencyStore();
 }
 
-/** Public catalog, health, spec, and site placeholder. */
+/** Public catalog, health, spec, and the Vite SPA at `/`. */
 export function mountPublicRoutes(
   app: Hono,
   openapi: unknown,
@@ -99,8 +97,14 @@ export function mountPublicRoutes(
   const resolvedNow = now ?? options.now ?? (() => new Date());
   const resolvedCatalog = catalog ?? options.catalogStore ?? defaultCatalogStore();
   const resolvedFamilies = families ?? options.visualFamilies ?? loadVisualFamilies();
+  const webRoot = options.webRoot === undefined ? resolveWebRoot() : options.webRoot;
+  const visualAssetsRoot =
+    options.visualAssetsRoot === undefined
+      ? resolveVisualSpecAssetsDir()
+      : options.visualAssetsRoot;
 
-  app.get("/", (c) => c.html(PLACEHOLDER_HTML));
+  app.get("/", (c) => serveHome(c, webRoot));
+  app.get("/about", (c) => serveAbout(c, webRoot));
   app.get("/openapi.json", (c) => c.json(openapi));
   app.get("/v1/health", (c) => c.json({ status: "ok" }));
 
@@ -113,7 +117,8 @@ export function mountPublicRoutes(
   });
   app.get("/docs", stub);
   app.get("/docs/*", stub);
-  app.get("/assets/visual/*", stub);
+  app.get("/assets/visual/*", (c) => serveVisualAsset(c, visualAssetsRoot));
+  app.get("/assets/*", (c) => serveWebAsset(c, webRoot));
 
   mountCatalogPublicRoutes(app, {
     catalog: resolvedCatalog,

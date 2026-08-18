@@ -37,5 +37,9 @@ dev: postgres
 web:
     pnpm --filter @space-centre/web dev
 
+# Live catalog against local :8080. Greyed future rows come from LL2 via the Agent.
+web-api:
+    TIMELINE_DATA_SOURCE=api pnpm --filter @space-centre/web dev
+
 agent-once:
     @echo "agent-once: python -m agent (PR-E01+)"
