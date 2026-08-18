@@ -46,6 +46,8 @@ export interface ResolvedPlay {
   freezeT: number | null;
   sepT: number | null;
   returnStageIds: ReadonlySet<string>;
+  /** Recoverable stages with a return profile we are not playing. */
+  holdAtSepStageIds: ReadonlySet<string>;
   lostStageIds: ReadonlySet<string>;
   landingT: ReadonlyMap<string, number>;
 }
@@ -139,9 +141,18 @@ export function resolvePlay(
 ): ResolvedPlay {
   const landings = spec.animation.landings ?? [];
   const returnStageIds = new Set<string>();
+  const holdAtSepStageIds = new Set<string>();
   const lostStageIds = new Set<string>();
   for (const node of spec.stageGraph) {
-    if (stageReturns(node, landings, binding)) returnStageIds.add(node.id);
+    if (stageReturns(node, landings, binding)) {
+      returnStageIds.add(node.id);
+    } else if (
+      node.recoverable ||
+      landings.some((row) => row.stageId === node.id)
+    ) {
+      // Expended booster: do not follow the unused return samples.
+      holdAtSepStageIds.add(node.id);
+    }
     const rec = binding.recovery?.find((row) => row.stageId === node.id);
     if (rec?.outcome === 'lost' && rec.method !== 'none') {
       lostStageIds.add(node.id);
@@ -192,6 +203,7 @@ export function resolvePlay(
     freezeT,
     sepT: beatT(beats, 'sep') ?? null,
     returnStageIds,
+    holdAtSepStageIds,
     lostStageIds,
     landingT,
   };
@@ -207,7 +219,7 @@ function sampleTForStage(
     sampleT = resolved.freezeT;
   }
   if (
-    !resolved.returnStageIds.has(stageId) &&
+    resolved.holdAtSepStageIds.has(stageId) &&
     resolved.sepT !== null &&
     sampleT > resolved.sepT
   ) {
@@ -222,20 +234,19 @@ function sampleTForStage(
 
 function plumeOn(
   resolved: ResolvedPlay,
-  stageId: string,
+  node: StageNode,
   t: number,
   frozen: boolean,
 ): boolean {
   if (frozen || t <= 0) return false;
-  const ignition = beatT(resolved.beats, 'ignition', stageId);
-  const anyIgnition = beatT(resolved.beats, 'ignition');
-  const start = ignition ?? anyIgnition;
+  const start =
+    beatT(resolved.beats, 'ignition', node.id) ??
+    beatT(resolved.beats, 'second_ignition', node.id);
+  // Only this stage's light-up beat — no fallback to another stage's ignition.
   if (start === undefined || t <= start) return false;
   const cutoff =
-    beatT(resolved.beats, 'meco', stageId) ??
-    beatT(resolved.beats, 'seco', stageId) ??
-    resolved.freezeT ??
-    undefined;
+    beatT(resolved.beats, 'meco', node.id) ??
+    beatT(resolved.beats, 'seco', node.id);
   if (cutoff !== undefined && t >= cutoff) return false;
   return true;
 }
@@ -274,7 +285,7 @@ export function evaluatePlay(
         y: pose.y + (node.sepDirection?.y ?? 0) * offset * sepProgress,
         rotation: pose.rotation,
         visible: pose.visible,
-        plume: plumeOn(resolved, node.id, clock, frozen),
+        plume: plumeOn(resolved, node, clock, frozen),
       });
     }
   }

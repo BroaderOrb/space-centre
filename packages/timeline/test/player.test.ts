@@ -9,6 +9,7 @@ import type { KinematicTrack, VehicleVisualSpec } from '@space-centre/visual-spe
 import { loadSyntheticIndex } from '../dist/fixtures.js';
 import { interpolateTrack } from '../dist/interpolate.js';
 import {
+  bindingFromStatus,
   createTakeoffPlayer,
   evaluatePlay,
   resolvePlay,
@@ -163,6 +164,7 @@ describe('beats, return, failure, sep', () => {
       'success',
     );
     assert.equal(resolved.returnStageIds.has('core'), false);
+    assert.equal(resolved.holdAtSepStageIds.has('core'), true);
     const sep = spec.animation.beats.find((b) => b.type === 'sep');
     assert.ok(sep);
     const after = evaluatePlay(spec, resolved, 0.92);
@@ -241,15 +243,65 @@ describe('beats, return, failure, sep', () => {
     assert.ok((coresAfter[1]?.x ?? 0) < (coresAfter[2]?.x ?? 0));
   });
 
-  it('keeps payload on its own track after deploy', () => {
+  it('continues upper/payload/fairing tracks after sep', () => {
     const spec = resolveFamily(loadFamilies());
     const resolved = resolvePlay(spec, {}, 'success');
-    const mid = evaluatePlay(spec, resolved, 0.7);
-    const payload = mid.poses.find((p) => p.stageId === 'payload');
-    const upper = mid.poses.find((p) => p.stageId === 'upper');
-    assert.ok(payload);
+    assert.equal(resolved.holdAtSepStageIds.has('upper'), false);
+    assert.equal(resolved.holdAtSepStageIds.has('payload'), false);
+    assert.equal(resolved.holdAtSepStageIds.has('fairing'), false);
+
+    const t = 0.7;
+    const mid = evaluatePlay(spec, resolved, t);
+    for (const stageId of ['upper', 'payload', 'fairing'] as const) {
+      const track = spec.animation.tracks.find((row) => row.stageId === stageId);
+      const pose = mid.poses.find((p) => p.stageId === stageId);
+      assert.ok(track);
+      assert.ok(pose);
+      const expected = interpolateTrack(track, t);
+      assert.equal(pose.x, expected.x);
+      assert.equal(pose.y, expected.y);
+      assert.equal(pose.rotation, expected.rotation);
+      assert.equal(pose.visible, expected.visible);
+    }
+    assert.equal(mid.poses.find((p) => p.stageId === 'fairing')?.visible, false);
+  });
+
+  it('partial_failure freeze samples upper past sep', () => {
+    const spec = resolveFamily(loadFamilies());
+    const resolved = resolvePlay(
+      spec,
+      bindingFromStatus('partial_failure'),
+      'partial_failure',
+    );
+    assert.equal(resolved.freezeT, 0.52);
+    const frozen = evaluatePlay(spec, resolved, 1);
+    const upperTrack = spec.animation.tracks.find((row) => row.stageId === 'upper');
+    const upper = frozen.poses.find((p) => p.stageId === 'upper');
+    assert.ok(upperTrack);
     assert.ok(upper);
-    assert.equal(payload.visible, true);
-    assert.ok(payload.y > upper.y);
+    const expected = interpolateTrack(upperTrack, 0.52);
+    assert.equal(upper.x, expected.x);
+    assert.equal(upper.y, expected.y);
+    const atSep = interpolateTrack(upperTrack, resolved.sepT ?? 0);
+    assert.ok(upper.y > atSep.y);
+  });
+
+  it('lights plume only on a stage ignition/second_ignition until meco/seco', () => {
+    const spec = resolveFamily(loadFamilies());
+    const resolved = resolvePlay(spec, {}, 'success');
+    const midAscent = evaluatePlay(spec, resolved, 0.2);
+    const afterSep = evaluatePlay(spec, resolved, 0.4);
+    const afterSeco = evaluatePlay(spec, resolved, 0.6);
+
+    assert.equal(midAscent.poses.find((p) => p.stageId === 'core')?.plume, true);
+    assert.equal(midAscent.poses.find((p) => p.stageId === 'upper')?.plume, false);
+    assert.equal(midAscent.poses.find((p) => p.stageId === 'payload')?.plume, false);
+    assert.equal(midAscent.poses.find((p) => p.stageId === 'fairing')?.plume, false);
+
+    assert.equal(afterSep.poses.find((p) => p.stageId === 'core')?.plume, false);
+    assert.equal(afterSep.poses.find((p) => p.stageId === 'upper')?.plume, true);
+    assert.equal(afterSep.poses.find((p) => p.stageId === 'payload')?.plume, false);
+
+    assert.equal(afterSeco.poses.find((p) => p.stageId === 'upper')?.plume, false);
   });
 });
