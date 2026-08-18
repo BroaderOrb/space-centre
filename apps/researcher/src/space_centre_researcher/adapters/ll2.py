@@ -402,7 +402,25 @@ class Ll2Client:
         last_error: Exception | None = None
         for attempt in range(MAX_RETRIES):
             self._limiter.wait()
-            status, headers, body = self._requester(url, self._headers(), self.timeout)
+            try:
+                status, headers, body = self._requester(url, self._headers(), self.timeout)
+            except TimeoutError as exc:
+                last_error = RuntimeError(f"LL2 timeout for {url}")
+                last_error.__cause__ = exc
+                if attempt + 1 < MAX_RETRIES:
+                    self._sleep(min(3600.0, 60.0 * (2**attempt)))
+                    continue
+                raise last_error from exc
+            except urllib.error.URLError as exc:
+                # HTTPError is a URLError; default_requester already maps it to a status.
+                if isinstance(exc, urllib.error.HTTPError):
+                    raise
+                last_error = RuntimeError(f"LL2 transport error for {url}: {exc.reason}")
+                last_error.__cause__ = exc
+                if attempt + 1 < MAX_RETRIES:
+                    self._sleep(min(3600.0, 60.0 * (2**attempt)))
+                    continue
+                raise last_error from exc
             if status == 429 or status >= 500:
                 delay = _retry_after_seconds(headers)
                 if delay is None:

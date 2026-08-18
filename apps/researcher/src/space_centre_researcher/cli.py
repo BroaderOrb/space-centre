@@ -38,7 +38,21 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output path. Default: apps/researcher/out/ll2.json. Use - for stdout.",
     )
+    ll2.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail the run if any fetched row cannot be normalized.",
+    )
     return parser
+
+
+def _record_label(record: object) -> str:
+    if not isinstance(record, dict):
+        return "?"
+    payload = record.get("payload")
+    if isinstance(payload, dict) and payload.get("id"):
+        return str(payload["id"])
+    return "?"
 
 
 def _run_ll2_backfill(args: argparse.Namespace) -> int:
@@ -49,11 +63,22 @@ def _run_ll2_backfill(args: argparse.Namespace) -> int:
         )
     client = Ll2Client()
     records = client.fetch(since=args.since, limit=args.limit)
-    drafts = [client.normalize(record) for record in records]
+    drafts = []
+    skipped = 0
+    for record in records:
+        try:
+            drafts.append(client.normalize(record))
+        except (ValueError, KeyError, TypeError) as exc:
+            skipped += 1
+            print(f"skip ll2 id={_record_label(record)}: {exc}", file=sys.stderr)
+            if args.strict:
+                raise
     out = args.out if args.out is not None else default_out_path()
     write_json(envelope(drafts), out)
     if str(out) != "-":
         print(f"wrote {len(drafts)} LaunchDraft(s) to {out}", file=sys.stderr)
+    if skipped:
+        print(f"skipped {skipped} unreadable row(s)", file=sys.stderr)
     return 0
 
 

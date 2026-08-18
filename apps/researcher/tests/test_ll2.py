@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -198,3 +199,57 @@ def test_cli_emits_json_from_recorded_page(
     assert payload["source"] == "ll2"
     assert payload["count"] == 2
     assert payload["items"][0]["public_id"] == "2025-179"
+
+
+def test_cli_skips_unreadable_row(
+    ll2_page: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from space_centre_researcher import cli
+
+    broken = dict(ll2_page)
+    broken["results"] = [ll2_page["results"][0], {"id": None, "name": "nope"}]
+
+    def requester(url: str, headers: dict[str, str], timeout: float):
+        return 200, {"content-type": "application/json"}, json.dumps(broken).encode()
+
+    monkeypatch.setattr(
+        cli,
+        "Ll2Client",
+        lambda: Ll2Client(
+            api_key=None,
+            base_url="https://ll.example.invalid/2.3.0",
+            rate_limit_per_hour=0,
+            requester=requester,
+            sleep=lambda _seconds: None,
+        ),
+    )
+    out = tmp_path / "ll2.json"
+    assert cli.main(["ll2-backfill", "--out", str(out)]) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["count"] == 1
+    assert payload["items"][0]["public_id"] == "2025-179"
+
+
+def test_timeout_and_urlerror_retry_then_success(ll2_page: dict[str, Any]) -> None:
+    sleeps: list[float] = []
+    attempts = {"n": 0}
+
+    def requester(url: str, headers: dict[str, str], timeout: float):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise TimeoutError("timed out")
+        if attempts["n"] == 2:
+            raise urllib.error.URLError("connection reset")
+        return 200, {"content-type": "application/json"}, json.dumps(ll2_page).encode()
+
+    client = Ll2Client(
+        api_key=None,
+        base_url="https://ll.example.invalid/2.3.0",
+        rate_limit_per_hour=0,
+        requester=requester,
+        sleep=sleeps.append,
+    )
+    records = client.fetch(limit=1)
+    assert attempts["n"] == 3
+    assert sleeps == [60.0, 120.0]
+    assert records[0]["payload"]["id"] == "d66bb4a0-cb32-45d8-81ba-d86e43dd3eb2"
