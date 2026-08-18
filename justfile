@@ -23,6 +23,10 @@ seed:
 admin-key:
     @echo "admin-key: bootstrap first admin key (PR-B03)"
 
+# All-routes Hono on 127.0.0.1:8080. No Postgres required for health/openapi.
+api:
+    pnpm --filter @space-centre/api dev
+
 # API :8080 + Vite land on Tracks B / D. Postgres is enough for Timeline on fixtures.
 dev: postgres
 

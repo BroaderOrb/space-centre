@@ -37,9 +37,10 @@ infra/                 Fly + Docker
 
 ```text
 just postgres     # Docker Postgres 16
+just api          # Hono on 127.0.0.1:8080 (all routes; no DB required)
 ```
 
-`just dev` / `just seed` / `just migrate` land with Track B. Python never opens Postgres.
+`just seed` / `just migrate` land with later Track B PRs. Python never opens Postgres.
 
 ## Conventions
 
