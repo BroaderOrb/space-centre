@@ -8,13 +8,21 @@ import {
   Texture,
 } from 'pixi.js';
 
+import { clusterYears, railMarks } from './cluster.js';
+import { cullVisible } from './cull.js';
 import { dummyItems } from './dummy.js';
 import {
   DEFAULT_END_MS,
   DEFAULT_START_MS,
   layoutTimeline,
 } from './layout.js';
-import type { MountTimelineOptions, TimelineHandle, TimelineLayout } from './types.js';
+import { createPool } from './pool.js';
+import type {
+  MountTimelineOptions,
+  RailMark,
+  TimelineHandle,
+  TimelineLayout,
+} from './types.js';
 
 const DEFAULT_DUMMY_COUNT = 40;
 const SPRITE_WIDTH = 6;
@@ -38,8 +46,13 @@ export async function mountTimeline(
 ): Promise<TimelineHandle> {
   const startMs = options.startMs ?? DEFAULT_START_MS;
   const endMs = options.endMs ?? DEFAULT_END_MS;
-  const items = dummyItems(options.dummyCount ?? DEFAULT_DUMMY_COUNT, startMs, endMs);
+  const items = options.items
+    ? options.items.slice()
+    : dummyItems(options.dummyCount ?? DEFAULT_DUMMY_COUNT, startMs, endMs);
   const layout: TimelineLayout = layoutTimeline(items, options);
+  const marks = railMarks(clusterYears(layout, { itemWidth: SPRITE_WIDTH }), {
+    itemWidth: SPRITE_WIDTH,
+  });
 
   const app = new Application();
   await app.init({
@@ -83,24 +96,91 @@ export async function mountTimeline(
     world.addChild(label);
   }
 
-  for (const item of layout.items) {
+  const spritePool = createPool(() => {
     const sprite = new Sprite(Texture.WHITE);
     sprite.tint = SPRITE_TINT;
     sprite.width = SPRITE_WIDTH;
     sprite.height = SPRITE_HEIGHT;
     sprite.anchor.set(0.5, 1);
-    sprite.x = item.x;
-    sprite.y = 0;
+    sprite.visible = false;
     world.addChild(sprite);
-  }
+    return sprite;
+  });
 
+  const labelPool = createPool(() => {
+    const label = new Text({
+      text: '',
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 10,
+        fill: LABEL_COLOR,
+      },
+    });
+    label.anchor.set(0.5, 1);
+    label.visible = false;
+    world.addChild(label);
+    return label;
+  });
+
+  const liveSprites = new Map<string, Sprite>();
+  const liveLabels = new Map<string, Text>();
   let scrollX = 0;
+
+  const syncMark = (mark: RailMark): void => {
+    if (mark.kind === 'label') {
+      let label = liveLabels.get(mark.id);
+      if (!label) {
+        label = labelPool.acquire();
+        label.visible = true;
+        liveLabels.set(mark.id, label);
+      }
+      label.text = mark.text ?? '';
+      label.x = mark.x;
+      label.y = mark.y;
+      return;
+    }
+
+    let sprite = liveSprites.get(mark.id);
+    if (!sprite) {
+      sprite = spritePool.acquire();
+      sprite.visible = true;
+      liveSprites.set(mark.id, sprite);
+    }
+    sprite.x = mark.x;
+    sprite.y = mark.y;
+  };
+
+  const syncViewport = (): void => {
+    const visible = cullVisible(marks, scrollX, app.renderer.width);
+    const nextSprites = new Set<string>();
+    const nextLabels = new Set<string>();
+
+    for (const mark of visible) {
+      if (mark.kind === 'label') nextLabels.add(mark.id);
+      else nextSprites.add(mark.id);
+      syncMark(mark);
+    }
+
+    for (const [id, sprite] of liveSprites) {
+      if (nextSprites.has(id)) continue;
+      sprite.visible = false;
+      spritePool.release(sprite);
+      liveSprites.delete(id);
+    }
+    for (const [id, label] of liveLabels) {
+      if (nextLabels.has(id)) continue;
+      label.visible = false;
+      labelPool.release(label);
+      liveLabels.delete(id);
+    }
+  };
 
   const maxScroll = (): number =>
     Math.max(0, layout.contentWidth - app.renderer.width);
 
   const applyScroll = (): void => {
     world.x = -scrollX;
+    syncViewport();
   };
 
   const setScrollX = (x: number): void => {

@@ -47,7 +47,7 @@ export function yearTicks(
   return ticks;
 }
 
-/** Time-linear rail: x is proportional to UTC ms. No clustering (D02). */
+/** Time-linear rail: x is proportional to UTC ms. Clustering is clusterYears. */
 export function layoutTimeline(
   items: readonly LayoutItem[],
   options: LayoutOptions = {},
