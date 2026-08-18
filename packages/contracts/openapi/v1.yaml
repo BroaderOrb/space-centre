@@ -10,7 +10,7 @@ info:
 
     **Listeners.** Local `just dev` binds `127.0.0.1:8080` with every path.
     Prod public `:8080` (Anycast and Flycast `:80` — same Fly Proxy map) serves
-    only public paths (`/`, `/v1/timeline*`, `/v1/launches`, `/v1/vehicles`,
+    only public paths (`/`, `/about`, `/v1/timeline*`, `/v1/launches`, `/v1/vehicles`,
     `/v1/health`, `/v1/ready`, `/docs`, `/assets/*`, `/openapi.json`);
     `/v1/internal/*` and `/v1/admin/*` on that listener return **404** (not 401).
     The full app is unpublished Machine `:8081`:
@@ -33,8 +33,10 @@ info:
     | `launches:write` | Agent; Researcher incremental upserts | `/v1/internal/launches*` except merge, `/v1/internal/agent/*`, prune |
     | `admin` | operators | `/v1/admin/keys*`, merge, summary approve, `:batch`, admin run reads |
 
-    **Rate-limit headers** on every response, including 401/429:
+    **Rate-limit headers** on `/v1/*` and `/openapi.json`, including 401/429:
     `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (unix seconds).
+    `GET /`, `GET /about`, and `GET /assets/*` are unmetered and omit those
+    headers (a rail load of visual assets would blow the anonymous 60/min bucket).
     Admin is 600 req/min so promote is not stuck behind the write anti-loop (120).
 
     **Index class predicate.** `class` omitted is `orbital`. `includeFeatured`

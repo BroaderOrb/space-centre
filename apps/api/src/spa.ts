@@ -69,7 +69,13 @@ export function resolveWebRoot(override?: string | null): string | null {
 }
 
 export function safeFileUnder(root: string, relRaw: string): string | null {
-  const rel = decodeURIComponent(relRaw.split("?")[0] ?? "").replace(/^[/\\]+/, "");
+  let rel: string;
+  try {
+    rel = decodeURIComponent(relRaw.split("?")[0] ?? "").replace(/^[/\\]+/, "");
+  } catch {
+    // Malformed % sequences must 404, not 500 (URIError).
+    return null;
+  }
   if (!rel || rel.includes("\0") || rel.endsWith("/") || rel.endsWith("\\")) return null;
   const file = resolve(root, rel);
   const inside = relative(root, file);
@@ -117,7 +123,7 @@ export function serveHome(c: Context, webRoot: string | null): Response {
 
 export function serveAbout(c: Context, webRoot: string | null): Response {
   const html = readIndex(webRoot);
-  if (!html) return c.json({ error: "not_found" }, 404);
+  if (!html) return c.html(PLACEHOLDER_HTML);
   c.header("cache-control", "no-cache");
   return c.html(html);
 }

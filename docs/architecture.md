@@ -1300,7 +1300,7 @@ In-API env, not a SaaS flag product:
 
 - `PUBLIC_READ_ENABLED=true`
 - `AGENT_WRITES_ENABLED=false` until the first dry-run on prod is reviewed
-- `TIMELINE_DATA_SOURCE=fixtures|api` in `apps/web` (local `vite` defaults to fixtures; production build / API image defaults to api)
+- `TIMELINE_DATA_SOURCE=fixtures|api` in `apps/web` (local `vite` defaults to fixtures; **compile-time** — `vite build` / API image bake `api` into the SPA; a Fly secret is a no-op)
 
 ### Stages
 
@@ -1310,14 +1310,14 @@ In-API env, not a SaaS flag product:
 4. **Researcher** fills a Neon **branch API** via POST (and `:batch` on the branch). Not promoted to prod.
 5. **F02 promote** researched catalog onto empty-or-seeded **prod** via `:batch` + `fly proxy 8081:8081`. `AGENT_WRITES_ENABLED` is still `false`.
 6. **Agent dry-run** on Fly with `AGENT_WRITES_ENABLED=false` (logs intended writes).
-7. **E05 Agent live** (`AGENT_WRITES_ENABLED=true`), incremental only. Flip web to `TIMELINE_DATA_SOURCE=api`.
+7. **E05 Agent live** (`AGENT_WRITES_ENABLED=true`), incremental only. F03 already baked `TIMELINE_DATA_SOURCE=api` into the SPA; this stage only enables Agent writes.
 8. **Public API docs** linked from the site. Live keys issued by hand (`admin`).
 
 Any later re-promote: stop the scheduled Machine, set `AGENT_WRITES_ENABLED=false`, run `:batch`, then re-enable. Do not `:batch` over a live Agent.
 
 ### Rollback
 
-- Web: revert `TIMELINE_DATA_SOURCE` or revert the SPA deploy (Fly immutable Machines).
+- Web: redeploy the previous API image (Fly immutable Machines). A runtime `TIMELINE_DATA_SOURCE` secret does nothing; fixture-mode requires a rebuild with `TIMELINE_DATA_SOURCE=fixtures`.
 - API: previous image; migrations are forward-only and must be expand/contract (add columns nullable, then backfill, then constrain).
 - Agent: set `AGENT_WRITES_ENABLED=false` or stop the scheduled Machine. Summaries are append-only; `is_current` is never an unreviewed failure draft, so a bad prompt does not take the public card for those.
 - Keys: revoke.

@@ -42,16 +42,20 @@ describe("public site paths", () => {
     assert.equal(safeFileUnder(root, "../_generic/glyph.svg"), null);
     assert.equal(safeFileUnder(root, "..\\_generic\\glyph.svg"), null);
     assert.equal(safeFileUnder(root, "_generic/nope.svg"), null);
+    assert.equal(safeFileUnder(root, "%ZZ"), null);
+    assert.equal(safeFileUnder(root, "%E0%A4"), null);
   });
 });
 
 describe("SPA + visual assets", () => {
-  it("GET / is the placeholder when no web dist is mounted", async () => {
+  it("GET / and /about are the placeholder when no web dist is mounted", async () => {
     const app = createFullApp(spec, { webRoot: null, visualAssetsRoot: null });
-    const res = await app.request("/");
-    assert.equal(res.status, 200);
-    assert.match(res.headers.get("content-type") ?? "", /text\/html/);
-    assert.equal(await res.text(), PLACEHOLDER_HTML);
+    for (const path of ["/", "/about"]) {
+      const res = await app.request(path);
+      assert.equal(res.status, 200, path);
+      assert.match(res.headers.get("content-type") ?? "", /text\/html/);
+      assert.equal(await res.text(), PLACEHOLDER_HTML);
+    }
   });
 
   it("GET / and /about serve the Vite index when WEB_DIST is present", async () => {
@@ -88,6 +92,22 @@ describe("SPA + visual assets", () => {
 
     const escape = await app.request("/assets/visual/../index.html");
     assert.equal(escape.status, 404);
+  });
+
+  it("returns 404 for malformed percent-encoding instead of 500", async () => {
+    const webRoot = tmpSpa();
+    const visualAssetsRoot = tmpVisual();
+    const app = createFullApp(spec, { webRoot, visualAssetsRoot });
+    for (const path of [
+      "/assets/%ZZ",
+      "/assets/visual/%ZZ",
+      "/assets/%E0%A4",
+      "/assets/visual/%E0%A4",
+    ]) {
+      const res = await app.request(path);
+      assert.equal(res.status, 404, path);
+      assert.deepEqual(await res.json(), { error: "not_found" });
+    }
   });
 
   it("does not spend the anonymous API bucket on site GETs", async () => {
