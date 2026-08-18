@@ -16,12 +16,16 @@ import { cullVisible } from './cull.js';
 import {
   collectTimelineWindow,
   followLaunchRedirect,
-  rangeCovered,
   SITE_INDEX_QUERY,
   TIMELINE_PAGE_LIMIT,
   visibleItemWindow,
-  type DateRange,
 } from './client.js';
+import {
+  beginHydrate,
+  finishHydrate,
+  HYDRATE_RETRY_MS,
+  type HydrateState,
+} from './hydrate.js';
 import { dummyItems } from './dummy.js';
 import {
   applyLaunchDetail,
@@ -133,9 +137,10 @@ export async function mountTimeline(
     if (isRailLaunch(item)) launches.set(item.id, item);
   }
   const railFilter = options.railFilter ?? SITE_INDEX_QUERY;
-  const hydrated: DateRange[] = [];
+  let hydrateState: HydrateState = { covered: [] };
   const inflightWindows = new Set<string>();
   let hydrateTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
   let selectGen = 0;
 
@@ -315,26 +320,37 @@ export async function mountTimeline(
   const maxScroll = (): number =>
     Math.max(0, layout.contentWidth - app.renderer.width);
 
+  const scheduleHydrate = (delayMs = HYDRATE_DEBOUNCE_MS): void => {
+    if (!options.fetchTimeline || destroyed) return;
+    if (hydrateTimer !== undefined) clearTimeout(hydrateTimer);
+    hydrateTimer = setTimeout(() => {
+      hydrateTimer = undefined;
+      hydrateViewport();
+    }, delayMs);
+  };
+
   const hydrateViewport = (): void => {
     if (!options.fetchTimeline || destroyed) return;
-    const window = visibleItemWindow(
+    const visible = visibleItemWindow(
       marks,
       launches,
       scrollX,
       app.renderer.width,
     );
-    if (!window || rangeCovered(hydrated, window.from, window.to)) return;
-    const key = `${window.from}/${window.to}`;
-    if (inflightWindows.has(key)) return;
-    inflightWindows.add(key);
-
+    if (!visible) return;
+    const planned = beginHydrate(visible, hydrateState);
+    if (!planned) return;
     const query: TimelineWindowQuery = {
-      from: window.from,
-      to: window.to,
-      limit: TIMELINE_PAGE_LIMIT,
+      from: planned.from,
+      to: planned.to,
+      limit: planned.limit ?? TIMELINE_PAGE_LIMIT,
       class: railFilter.class,
       includeFeatured: railFilter.includeFeatured,
     };
+    if (planned.cursor !== undefined) query.cursor = planned.cursor;
+    const key = `${query.from}/${query.to}/${query.cursor ?? ''}`;
+    if (inflightWindows.has(key)) return;
+    inflightWindows.add(key);
 
     void collectTimelineWindow(options.fetchTimeline, query)
       .then((result) => {
@@ -344,24 +360,27 @@ export async function mountTimeline(
           if (!existing) continue;
           launches.set(card.publicId, applyTimelineCard(existing, card));
         }
-        hydrated.push({ from: window.from, to: result.coveredTo });
+        hydrateState = finishHydrate(
+          hydrateState,
+          { from: query.from, to: query.to },
+          result,
+        );
         syncViewport();
+        if (!result.complete && beginHydrate(visible, hydrateState)) {
+          scheduleHydrate();
+        }
       })
       .catch(() => {
-        // Keep the compact index; the next scroll retries this window.
+        if (destroyed) return;
+        if (retryTimer !== undefined) clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => {
+          retryTimer = undefined;
+          hydrateViewport();
+        }, HYDRATE_RETRY_MS);
       })
       .finally(() => {
         inflightWindows.delete(key);
       });
-  };
-
-  const scheduleHydrate = (): void => {
-    if (!options.fetchTimeline) return;
-    if (hydrateTimer !== undefined) clearTimeout(hydrateTimer);
-    hydrateTimer = setTimeout(() => {
-      hydrateTimer = undefined;
-      hydrateViewport();
-    }, HYDRATE_DEBOUNCE_MS);
   };
 
   const applyScroll = (): void => {
@@ -519,6 +538,11 @@ export async function mountTimeline(
   app.stage.on('pointerup', onPointerUp);
   app.stage.on('pointerupoutside', onPointerUpEmpty);
 
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'visible') scheduleHydrate();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
   const onWheel = (event: WheelEvent): void => {
     event.preventDefault();
     const delta = event.deltaX !== 0 ? event.deltaX : event.deltaY;
@@ -569,6 +593,8 @@ export async function mountTimeline(
     destroy: () => {
       destroyed = true;
       if (hydrateTimer !== undefined) clearTimeout(hydrateTimer);
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
       app.stage.off('pointerdown', onPointerDown);
       app.stage.off('globalpointermove', onPointerMove);
       app.stage.off('pointerup', onPointerUp);

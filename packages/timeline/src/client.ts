@@ -45,9 +45,14 @@ export interface TimelineClient {
 
 export interface TimelineWindowResult {
   items: TimelineCard[];
-  /** Exclusive ISO date actually covered (may be short of `query.to`). */
+  /**
+   * Exclusive ISO date covered when `complete`.
+   * When incomplete, the UTC date of the last `net` — that day is not covered.
+   */
   coveredTo: string;
   complete: boolean;
+  /** Opaque cursor to resume after a page-cap stop. */
+  resumeCursor?: string;
 }
 
 export interface DateRange {
@@ -223,7 +228,7 @@ export async function collectTimelineWindow(
     }
 
     const next = result.nextCursor;
-    if (!next || result.items.length === 0) {
+    if (!next) {
       return { items, coveredTo: query.to, complete: true };
     }
     // `to` is exclusive; a row at or past it means this window is done.
@@ -233,9 +238,14 @@ export async function collectTimelineWindow(
     cursor = next;
   }
 
-  const coveredTo =
-    Number.isFinite(lastMs) ? exclusiveToDate(lastMs) : query.from;
-  return { items, coveredTo, complete: false };
+  const incomplete: TimelineWindowResult = {
+    items,
+    // Last calendar day still has unread rows; do not mark it covered.
+    coveredTo: Number.isFinite(lastMs) ? isoDateUtc(lastMs) : query.from,
+    complete: false,
+  };
+  if (cursor !== undefined) incomplete.resumeCursor = cursor;
+  return incomplete;
 }
 
 /**

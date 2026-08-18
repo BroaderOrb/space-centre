@@ -8,6 +8,7 @@ import {
   followLaunchRedirect,
   isoDateUtc,
   launchUrl,
+  MAX_TIMELINE_PAGES,
   mergeDateRanges,
   parseLaunchDetail,
   parseTimelinePage,
@@ -18,6 +19,12 @@ import {
   timelinePageUrl,
   visibleItemWindow,
 } from '../dist/client.js';
+import {
+  beginHydrate,
+  finishHydrate,
+  HYDRATE_RETRY_MS,
+  remainingWindow,
+} from '../dist/hydrate.js';
 import { applyTimelineCard } from '../dist/from-index.js';
 import type {
   LaunchDetail,
@@ -118,6 +125,95 @@ describe('collectTimelineWindow', () => {
 
     assert.equal(result.items.length, 1);
     assert.equal(result.complete, true);
+  });
+
+  it('follows nextCursor when a page has no parseable items', async () => {
+    const seen: TimelineWindowQuery[] = [];
+    const pages: TimelinePage[] = [
+      page([], 'cursor-hole'),
+      page([card('a', '1957-10-04T00:00:00Z')]),
+    ];
+    const result = await collectTimelineWindow(async (query) => {
+      seen.push(query);
+      const next = pages.shift();
+      assert.ok(next);
+      return next;
+    }, { from: '1957-10-01', to: '1958-01-01' });
+
+    assert.equal(seen.length, 2);
+    assert.equal(seen[1]?.cursor, 'cursor-hole');
+    assert.equal(result.complete, true);
+    assert.equal(result.coveredTo, '1958-01-01');
+    assert.equal(result.items[0]?.publicId, 'a');
+  });
+
+  it('does not cover the last net day when the page cap is hit', async () => {
+    let n = 0;
+    const result = await collectTimelineWindow(async () => {
+      n += 1;
+      return page([card(`p${n}`, '1957-12-31T12:00:00Z')], 'more');
+    }, { from: '1957-10-01', to: '1958-01-01' });
+
+    assert.equal(n, MAX_TIMELINE_PAGES);
+    assert.equal(result.complete, false);
+    assert.equal(result.coveredTo, '1957-12-31');
+    assert.equal(result.resumeCursor, 'more');
+    assert.equal(
+      rangeCovered(
+        [{ from: '1957-10-01', to: result.coveredTo }],
+        '1957-10-01',
+        '1958-01-01',
+      ),
+      false,
+    );
+  });
+});
+
+describe('hydrate resume', () => {
+  it('resumes from the last net day with the opaque cursor', () => {
+    const requested = { from: '1957-10-01', to: '1958-01-01' };
+    const visible = requested;
+    const afterCap = finishHydrate({ covered: [] }, requested, {
+      items: [],
+      coveredTo: '1957-12-31',
+      complete: false,
+      resumeCursor: 'more',
+    });
+    assert.deepEqual(afterCap.covered, [
+      { from: '1957-10-01', to: '1957-12-31' },
+    ]);
+    const next = beginHydrate(visible, afterCap);
+    assert.ok(next);
+    assert.equal(next.from, '1957-12-31');
+    assert.equal(next.to, '1958-01-01');
+    assert.equal(next.cursor, 'more');
+    assert.ok(!('offset' in next));
+  });
+
+  it('does not mark a same-day cap as covered and retries with the cursor', () => {
+    const requested = { from: '1957-12-31', to: '1958-01-01' };
+    const afterCap = finishHydrate({ covered: [] }, requested, {
+      items: [],
+      coveredTo: '1957-12-31',
+      complete: false,
+      resumeCursor: 'more',
+    });
+    assert.deepEqual(afterCap.covered, []);
+    const next = beginHydrate(requested, afterCap);
+    assert.ok(next);
+    assert.equal(next.from, '1957-12-31');
+    assert.equal(next.cursor, 'more');
+  });
+
+  it('retries the same window after a failed fetch', () => {
+    const visible = { from: '1957-10-01', to: '1958-01-01' };
+    const failed = { covered: [] };
+    const retry = beginHydrate(visible, failed);
+    assert.ok(retry);
+    assert.equal(retry.from, '1957-10-01');
+    assert.equal(retry.cursor, undefined);
+    assert.equal(HYDRATE_RETRY_MS > 0, true);
+    assert.deepEqual(remainingWindow(visible, []), visible);
   });
 });
 
@@ -400,5 +496,116 @@ describe('createTimelineClient', () => {
       '/v1/timeline?from=1957-10-01&to=1958-01-01&limit=200&cursor=abc',
     );
     assert.equal(launchUrl('', '1957-001'), '/v1/launches/1957-001');
+  });
+});
+
+describe('live hydrate contract', () => {
+  it('loads index once, pages cards, hops redirectTo, never lists the catalog', async () => {
+    const urls: string[] = [];
+    let indexHits = 0;
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/v1/timeline/index')) {
+        indexHits += 1;
+        return new Response(
+          JSON.stringify({
+            generatedAt: '2026-08-18T00:00:00Z',
+            count: 2,
+            items: [
+              {
+                publicId: '1957-001',
+                net: '1957-10-04T19:28:34Z',
+                familyId: 'r-7',
+                status: 'success',
+                class: 'orbital',
+                greyed: false,
+                featured: false,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/timeline?') && !url.includes('cursor=')) {
+        return new Response(
+          JSON.stringify({
+            items: [card('1957-001', '1957-10-04T19:28:34Z', { name: 'Sputnik 1' })],
+            nextCursor: 'opaque-cursor',
+            from: '1957-10-01',
+            to: '1958-01-01',
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/timeline?') && url.includes('cursor=opaque-cursor')) {
+        return new Response(
+          JSON.stringify({
+            items: [card('1957-002', '1957-11-03T00:00:00Z')],
+            from: '1957-10-01',
+            to: '1958-01-01',
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/launches/loser')) {
+        return new Response(
+          JSON.stringify({
+            id: 'uuid-l',
+            public_id: 'loser',
+            name: 'Loser',
+            net: '1961-04-12T00:00:00Z',
+            status: 'success',
+            greyed: false,
+            class: 'orbital',
+            featured: false,
+            redirectTo: 'survivor',
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/launches/survivor')) {
+        return new Response(
+          JSON.stringify({
+            id: 'uuid-s',
+            public_id: 'survivor',
+            name: 'Survivor',
+            net: '1961-04-12T00:00:00Z',
+            status: 'success',
+            greyed: false,
+            class: 'orbital',
+            featured: false,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('missing', { status: 404 });
+    };
+
+    const client = createTimelineClient({ baseUrl: '', fetch: fetchMock });
+    const index = await client.fetchIndex();
+    assert.equal(index.items.length, 1);
+    assert.equal(indexHits, 1);
+
+    const window = await client.fetchWindow({
+      from: '1957-10-01',
+      to: '1958-01-01',
+      class: SITE_INDEX_QUERY.class,
+      includeFeatured: false,
+    });
+    assert.deepEqual(
+      window.items.map((item) => item.publicId),
+      ['1957-001', '1957-002'],
+    );
+    assert.equal(window.complete, true);
+
+    const detail = await followLaunchRedirect(client.fetchLaunch, 'loser');
+    assert.equal(detail.publicId, 'survivor');
+    assert.equal(detail.redirectTo, 'survivor');
+
+    assert.equal(indexHits, 1);
+    assert.ok(urls.some((url) => url.includes('cursor=opaque-cursor')));
+    assert.ok(urls.every((url) => !url.startsWith('/v1/launches?')));
+    assert.ok(urls.every((url) => !url.includes('offset=')));
   });
 });

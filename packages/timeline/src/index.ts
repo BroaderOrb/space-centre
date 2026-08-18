@@ -39,6 +39,14 @@ export type {
   TimelineClientOptions,
   TimelineWindowResult,
 } from './client.js';
+export {
+  beginHydrate,
+  finishHydrate,
+  HYDRATE_RETRY_MS,
+  recordHydrateCoverage,
+  remainingWindow,
+} from './hydrate.js';
+export type { HydrateState } from './hydrate.js';
 export { dummyItems } from './dummy.js';
 export {
   applyLaunchDetail,
