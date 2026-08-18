@@ -1,6 +1,10 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { createGate, type AuthRuntime } from "./auth.js";
 import { pingPostgres } from "./db/client.js";
+import { createDrizzleKeyStore, type KeyStore } from "./key-store.js";
+import { mountKeyRoutes } from "./keys-routes.js";
+import { createRateLimiter, type RateLimiter } from "./rate-limit.js";
 
 /**
  * Two Hono trees (architecture Decision 10):
@@ -8,14 +12,18 @@ import { pingPostgres } from "./db/client.js";
  *   (404, not 401) so a stolen public hostname cannot reach writers.
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
- * Handlers here are 501 stubs except health, ready, openapi, and GET /.
- * Hono does not emit a spec.
+ * Handlers here are 501 stubs except health, ready, openapi, GET /, and
+ * /v1/admin/keys*. Hono does not emit a spec.
  */
 
 export type ReadyCheck = () => Promise<boolean>;
 
 export type AppOptions = {
   readyCheck?: ReadyCheck;
+  pepper?: string;
+  keyStore?: KeyStore;
+  limiter?: RateLimiter;
+  now?: () => Date;
 };
 
 const PLACEHOLDER_HTML = `<!doctype html>
@@ -37,6 +45,15 @@ function stub(c: Context) {
 
 function notFound(c: Context) {
   return c.json({ error: "not_found" }, 404);
+}
+
+export function resolveRuntime(options: AppOptions = {}): AuthRuntime {
+  return {
+    pepper: options.pepper ?? process.env.API_KEY_HASH_PEPPER ?? "",
+    keyStore: options.keyStore ?? createDrizzleKeyStore(),
+    limiter: options.limiter ?? createRateLimiter(),
+    now: options.now ?? (() => new Date()),
+  };
 }
 
 /** Public catalog, health, spec, and site placeholder. */
@@ -73,7 +90,7 @@ export function mountPublicRoutes(
   app.get("/v1/vehicles/:familyId", stub);
 }
 
-/** Writer + admin routes from the committed OpenAPI. */
+/** Writer + remaining admin stubs from the committed OpenAPI. */
 export function mountWriterRoutes(app: Hono): void {
   // Hono treats `:` as a param marker, so the OpenAPI path cannot be registered
   // as a pattern. Match the literal `/v1/internal/launches:batch` instead.
@@ -98,26 +115,33 @@ export function mountWriterRoutes(app: Hono): void {
   app.post("/v1/internal/agent/invocations", stub);
   app.post("/v1/internal/maintenance/prune-usage", stub);
 
-  app.post("/v1/admin/keys", stub);
-  app.get("/v1/admin/keys", stub);
-  app.post("/v1/admin/keys/:id/revoke", stub);
   app.get("/v1/admin/agent/runs", stub);
 }
 
-export function createPublicApp(openapi: unknown, options: AppOptions = {}): Hono {
+function assemble(
+  openapi: unknown,
+  options: AppOptions,
+  tree: "public" | "full",
+): Hono {
+  const runtime = resolveRuntime(options);
   const app = new Hono();
+  app.use(createGate(runtime, { enforceScopes: tree === "full" }));
   mountPublicRoutes(app, openapi, options);
-  // Not bound: 404 rather than 401 so existence of writers is not leaked as auth.
-  app.all("/v1/internal/*", notFound);
-  app.all("/v1/admin/*", notFound);
+  if (tree === "full") {
+    mountKeyRoutes(app, runtime);
+    mountWriterRoutes(app);
+  } else {
+    app.all("/v1/internal/*", notFound);
+    app.all("/v1/admin/*", notFound);
+  }
   app.notFound(notFound);
   return app;
 }
 
+export function createPublicApp(openapi: unknown, options: AppOptions = {}): Hono {
+  return assemble(openapi, options, "public");
+}
+
 export function createFullApp(openapi: unknown, options: AppOptions = {}): Hono {
-  const app = new Hono();
-  mountPublicRoutes(app, openapi, options);
-  mountWriterRoutes(app);
-  app.notFound(notFound);
-  return app;
+  return assemble(openapi, options, "full");
 }

@@ -26,6 +26,7 @@ pnpm --filter @space-centre/api dev
 - `GET /v1/health` — liveness, does not touch Postgres
 - `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
+- `POST/GET /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke` — HMAC keys (admin scope)
 - every other OpenAPI path — `501 { "error": "not_implemented" }` until later Track B PRs
 
 ```text
@@ -37,4 +38,21 @@ Migrations are Drizzle SQL in `src/db/migrations`. Python never runs them.
 
 Hono does not emit a spec. Deploy: `fly deploy . -c infra/fly/api/fly.toml` from the repo root.
 
-API keys: `sc_live_` / `sc_test_`, HMAC-SHA256, scopes, `usage_events` for later billing. No Stripe in v1.
+## API keys
+
+`Authorization: Bearer sc_live_<22>` or `sc_test_<22>` (url-safe, ≥128 bits). One `api_keys` table, `kind=live|test`. Persist HMAC-SHA256(`API_KEY_HASH_PEPPER`, raw) and the first **12 characters of the full raw key** (`sc_live_ab12`). The raw secret is returned **once** from `POST /v1/admin/keys`. List/revoke never include `key_hash` or raw.
+
+Scopes are per-route (not an “or”): `launches:read`, `launches:write`, `admin`. A write key hitting `/v1/admin/*` is 403. No Stripe types or payment columns in v1; `usage_events` (later PR) is the metering hook.
+
+## Rate limits (single Machine)
+
+Every response, including 401/429, sends `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (unix seconds).
+
+| Caller | Limit |
+| --- | --- |
+| Unauthenticated | 60 req/min / IP |
+| `launches:read` | 600 req/min |
+| `launches:write` | 120 req/min |
+| `admin` | 600 req/min |
+
+The limiter is **process memory**. v1 is exactly one Fly Machine (`infra/fly/api/fly.toml` `min_machines_running = 1`). Do not raise `min`/`max` above 1 without moving the limiter to Redis (or equivalent) **in the same PR**.
