@@ -19,6 +19,8 @@ import {
 } from "./db/schema.js";
 
 type Db = ReturnType<typeof drizzle<typeof schema>>;
+/** Transaction client has insert/delete but not $client. */
+type SeedWriter = Pick<Db, "insert" | "delete">;
 
 function invokedDirectly(): boolean {
   const entry = process.argv[1];
@@ -26,8 +28,21 @@ function invokedDirectly(): boolean {
   return import.meta.url === pathToFileURL(resolve(entry)).href;
 }
 
+function assertUniqueExternalIds(rows: FixtureLaunch[]) {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    for (const ext of row.externalIds) {
+      const key = `${ext.system}:${ext.value}`;
+      if (seen.has(key)) {
+        throw new Error(`duplicate external id ${key} in fixtures`);
+      }
+      seen.add(key);
+    }
+  }
+}
+
 async function ensureVehicles(
-  db: Db,
+  db: SeedWriter,
   rows: FixtureLaunch[],
   now: Date,
 ): Promise<Map<string, string>> {
@@ -55,14 +70,21 @@ async function ensureVehicles(
   const vehicleIdByFamily = new Map(vehicleRows.map((row) => [row.familyId, row.id]));
 
   const configs: { vehicleId: string; slug: string; displayName: string }[] = [];
-  const seenSlug = new Set<string>();
+  const slugOwner = new Map<string, string>();
   for (const row of rows) {
     const slug = row.configSlug ?? row.familyId;
     const familyId = row.familyId;
-    if (!slug || !familyId || seenSlug.has(slug)) continue;
+    if (!slug || !familyId) continue;
     const vehicleId = vehicleIdByFamily.get(familyId);
     if (!vehicleId) continue;
-    seenSlug.add(slug);
+    const owner = slugOwner.get(slug);
+    if (owner && owner !== vehicleId) {
+      throw new Error(
+        `vehicle_configs.slug "${slug}" maps to more than one family`,
+      );
+    }
+    if (owner) continue;
+    slugOwner.set(slug, vehicleId);
     configs.push({ vehicleId, slug, displayName: slug });
   }
 
@@ -92,6 +114,13 @@ async function ensureVehicles(
 
 export async function applySeed(db: Db, rows: FixtureLaunch[], now = new Date()) {
   if (rows.length === 0) return { launches: 0 };
+  assertUniqueExternalIds(rows);
+  // Child replace is delete+insert; one transaction so a later insert cannot
+  // leave launches without the rows we just deleted.
+  return db.transaction((tx) => writeSeed(tx, rows, now));
+}
+
+async function writeSeed(db: SeedWriter, rows: FixtureLaunch[], now: Date) {
   const configBySlug = await ensureVehicles(db, rows, now);
 
   const launchRows = await db

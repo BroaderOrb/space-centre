@@ -35,7 +35,9 @@ just seed
 just admin-key
 ```
 
-Migrations and seed are Drizzle in this app. `just seed` reads `packages/fixtures/synthetic` (and `historical` if present). `just admin-key` (or `node dist/admin-key.js`) prints the raw `sc_live_` / `sc_test_` secret once and stores `HMAC-SHA256(API_KEY_HASH_PEPPER, raw)`. Python never opens Postgres.
+Migrations and seed are Drizzle in this app. `just seed` reads `packages/fixtures/synthetic` (and `historical` if present). `just admin-key` (`--kind=live`, `--name=ops`) prints the raw `sc_live_` / `sc_test_` secret once on stdout and stores `HMAC-SHA256(API_KEY_HASH_PEPPER, raw)`. Python never opens Postgres.
+
+From the API package after `pnpm --filter @space-centre/api build`: `node dist/admin-key.js`. On Fly the image WORKDIR is `/app`, so bootstrap is `node apps/api/dist/admin-key.js`.
 
 Hono does not emit a spec. Deploy: `fly deploy . -c infra/fly/api/fly.toml` from the repo root.
 

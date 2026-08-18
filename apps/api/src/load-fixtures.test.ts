@@ -60,9 +60,69 @@ describe("fixture seed input", () => {
     assert.equal(row.featured, false);
     assert.equal(row.cosparSeries, "1957-001");
     assert.equal(row.familyId, "r-7");
+    assert.equal(row.configSlug, "r-7-8k71ps");
     assert.equal(row.visual?.familyId, "_generic");
+    assert.equal(row.visual?.configId, "_generic");
     assert.equal(row.externalIds[0]?.value, "00002");
     assert.equal(row.payloadGroups[0]?.destination, "leo");
     assert.equal(row.sources[0]?.kind, "structured_catalog");
+  });
+
+  it("does not reuse visual.config_id as vehicle_configs.slug", () => {
+    const draft = {
+      class: "orbital",
+      status: "success",
+      featured: false,
+      net: "1969-07-16T13:32:00Z",
+      net_precision: "second",
+      visual: { family_id: "_generic", config_id: "_generic" },
+    };
+    const r7 = parseFixtureItem(
+      { ...draft, public_id: "1969-059", name: "Apollo 11", vehicle_family_id: "saturn-v" },
+      "historical/launches.json",
+    );
+    const n1 = parseFixtureItem(
+      { ...draft, public_id: "sc-19690703-n1-5l", name: "N-1 5L", vehicle_family_id: "n-1" },
+      "historical/launches.json",
+    );
+    assert.equal(r7.configSlug, "saturn-v");
+    assert.equal(n1.configSlug, "n-1");
+    assert.notEqual(r7.configSlug, n1.configSlug);
+    assert.equal(r7.visual?.configId, "_generic");
+    assert.equal(n1.visual?.configId, "_generic");
+  });
+
+  it("fails the item when a present child is not a valid LaunchDraft row", () => {
+    const base = {
+      public_id: "1957-001",
+      class: "orbital",
+      status: "success",
+      net: "1957-10-04T19:28:34Z",
+      net_precision: "second",
+      name: "Sputnik 1",
+    };
+    assert.throws(
+      () =>
+        parseFixtureItem(
+          { ...base, external_ids: [{ system: "nope", value: "1" }] },
+          "historical/launches.json",
+        ),
+      /external_ids\[0\] is invalid/,
+    );
+    assert.throws(
+      () =>
+        parseFixtureItem(
+          {
+            ...base,
+            visual: {
+              family_id: "_generic",
+              config_id: "_generic",
+              extra_beats: [{ t: 2, type: "liftoff" }],
+            },
+          },
+          "historical/launches.json",
+        ),
+      /extra_beats\[0\] is invalid/,
+    );
   });
 });

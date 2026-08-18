@@ -25,4 +25,5 @@ RUN pnpm install --frozen-lockfile --filter @space-centre/api... --prod
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY packages/contracts/openapi ./packages/contracts/openapi
 EXPOSE 8080 8081
+# WORKDIR is /app. Bootstrap: node apps/api/dist/admin-key.js
 CMD ["node", "apps/api/dist/index.js"]

@@ -24,8 +24,9 @@ seed:
     pnpm --filter @space-centre/api seed
 
 # Prints the raw key once; stores HMAC-SHA256(API_KEY_HASH_PEPPER, raw).
-admin-key:
-    pnpm --filter @space-centre/api admin-key
+# --silent: stdout is only the secret (no pnpm script banner).
+admin-key *args:
+    pnpm --filter @space-centre/api --silent admin-key {{args}}
 
 # All-routes Hono on 127.0.0.1:8080. No Postgres required for health/openapi.
 api:

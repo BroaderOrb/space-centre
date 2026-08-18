@@ -56,6 +56,22 @@ const SOURCE_KINDS = new Set([
 const SUMMARY_AUTHORS = new Set(["researcher", "agent", "human"]);
 const RECOVERY_METHODS = new Set(["rtls", "asds", "catch", "parachute", "none"]);
 const RECOVERY_OUTCOMES = new Set(["landed", "lost", "not_attempted"]);
+const BEAT_TYPES = new Set([
+  "ignition",
+  "holddown_release",
+  "liftoff",
+  "max_q",
+  "meco",
+  "sep",
+  "second_ignition",
+  "fairing",
+  "seco",
+  "deploy",
+  "boostback",
+  "entry",
+  "landing",
+  "failure",
+]);
 
 export type LaunchClass = "orbital" | "suborbital" | "atmospheric_test";
 export type LaunchStatus =
@@ -209,6 +225,66 @@ function envelopeItems(parsed: unknown, file: string): unknown[] {
 
 const COSPAR_SERIES = /^\d{4}-\d{3}$/;
 
+function itemError(file: string, publicId: string, message: string): Error {
+  return new Error(`fixture ${file} ${publicId}: ${message}`);
+}
+
+function requireRecord(
+  value: unknown,
+  file: string,
+  publicId: string,
+  what: string,
+): Record<string, unknown> {
+  const rec = asRecord(value);
+  if (!rec) throw itemError(file, publicId, `${what} must be an object`);
+  return rec;
+}
+
+function parseExtraBeats(
+  value: unknown,
+  file: string,
+  publicId: string,
+): ExtraBeat[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw itemError(file, publicId, "visual.extra_beats must be an array");
+  }
+  return value.map((beat, index) => {
+    const rec = asRecord(beat);
+    const type = rec ? oneOf<string>(rec.type, BEAT_TYPES) : null;
+    const t = rec && typeof rec.t === "number" ? rec.t : NaN;
+    if (!rec || !type || !Number.isFinite(t) || t < 0 || t > 1) {
+      throw itemError(file, publicId, `visual.extra_beats[${index}] is invalid`);
+    }
+    const extra: ExtraBeat = { t, type };
+    if (Array.isArray(rec.stage_ids)) {
+      extra.stage_ids = rec.stage_ids.filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      );
+    }
+    if (typeof rec.notes === "string") extra.notes = rec.notes;
+    return extra;
+  });
+}
+
+function parseOmittedBeats(
+  value: unknown,
+  file: string,
+  publicId: string,
+): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw itemError(file, publicId, "visual.omitted_beats must be an array");
+  }
+  return value.map((beat, index) => {
+    const type = oneOf<string>(beat, BEAT_TYPES);
+    if (!type) {
+      throw itemError(file, publicId, `visual.omitted_beats[${index}] is invalid`);
+    }
+    return type;
+  });
+}
+
 export function parseFixtureItem(raw: unknown, file: string): FixtureLaunch {
   const item = asRecord(raw);
   if (!item) {
@@ -230,61 +306,63 @@ export function parseFixtureItem(raw: unknown, file: string): FixtureLaunch {
     );
   }
 
-  const familyId =
-    str(item.vehicleFamily) ??
-    str(item.vehicle_family_id) ??
-    str(asRecord(item.visual)?.family_id) ??
-    null;
-  const configSlug =
-    str(item.vehicle_config_slug) ??
-    str(asRecord(item.visual)?.config_id) ??
-    familyId;
+  // Catalog identity only. visual.config_id is a binding, not vehicle_configs.slug.
+  const familyId = str(item.vehicleFamily) ?? str(item.vehicle_family_id);
+  const configSlug = str(item.vehicle_config_slug) ?? familyId;
 
-  const visualRec = asRecord(item.visual);
-  const visualFamily = str(visualRec?.family_id) ?? familyId;
-  const visualConfig = str(visualRec?.config_id) ?? configSlug;
-  const visual =
-    visualFamily && visualConfig
-      ? {
-          familyId: visualFamily,
-          configId: visualConfig,
-          assetOverride: str(visualRec?.asset_override),
-          omittedBeats: Array.isArray(visualRec?.omitted_beats)
-            ? visualRec.omitted_beats.filter(
-                (beat): beat is string => typeof beat === "string",
-              )
-            : [],
-          extraBeats: Array.isArray(visualRec?.extra_beats)
-            ? (visualRec.extra_beats as ExtraBeat[])
-            : [],
-        }
-      : familyId && configSlug
-        ? {
-            familyId,
-            configId: configSlug,
-            assetOverride: null,
-            omittedBeats: [],
-            extraBeats: [],
-          }
-        : null;
+  let visual: FixtureLaunch["visual"] = null;
+  if (item.visual != null) {
+    const visualRec = requireRecord(item.visual, file, publicId, "visual");
+    const visualFamily = str(visualRec.family_id);
+    const visualConfig = str(visualRec.config_id);
+    if (!visualFamily || !visualConfig) {
+      throw itemError(file, publicId, "visual requires family_id and config_id");
+    }
+    visual = {
+      familyId: visualFamily,
+      configId: visualConfig,
+      assetOverride: str(visualRec.asset_override),
+      omittedBeats: parseOmittedBeats(visualRec.omitted_beats, file, publicId),
+      extraBeats: parseExtraBeats(visualRec.extra_beats, file, publicId),
+    };
+  } else if (familyId && configSlug) {
+    visual = {
+      familyId,
+      configId: configSlug,
+      assetOverride: null,
+      omittedBeats: [],
+      extraBeats: [],
+    };
+  }
 
   const externalIds: FixtureLaunch["externalIds"] = [];
-  if (Array.isArray(item.external_ids)) {
-    for (const row of item.external_ids) {
-      const rec = asRecord(row);
-      const system = oneOf<string>(rec?.system, EXTERNAL_SYSTEMS);
-      const value = str(rec?.value);
-      if (system && value) externalIds.push({ system, value });
+  if (item.external_ids != null) {
+    if (!Array.isArray(item.external_ids)) {
+      throw itemError(file, publicId, "external_ids must be an array");
+    }
+    for (const [index, row] of item.external_ids.entries()) {
+      const rec = requireRecord(row, file, publicId, `external_ids[${index}]`);
+      const system = oneOf<string>(rec.system, EXTERNAL_SYSTEMS);
+      const value = str(rec.value);
+      if (!system || !value) {
+        throw itemError(file, publicId, `external_ids[${index}] is invalid`);
+      }
+      externalIds.push({ system, value });
     }
   }
 
   const payloadGroups: FixtureLaunch["payloadGroups"] = [];
-  if (Array.isArray(item.payload_groups)) {
-    for (const row of item.payload_groups) {
-      const rec = asRecord(row);
-      const dest = oneOf<string>(rec?.destination, DESTINATIONS);
-      const pgName = str(rec?.name);
-      if (!rec || !pgName || !dest) continue;
+  if (item.payload_groups != null) {
+    if (!Array.isArray(item.payload_groups)) {
+      throw itemError(file, publicId, "payload_groups must be an array");
+    }
+    for (const [index, row] of item.payload_groups.entries()) {
+      const rec = requireRecord(row, file, publicId, `payload_groups[${index}]`);
+      const dest = oneOf<string>(rec.destination, DESTINATIONS);
+      const pgName = str(rec.name);
+      if (!pgName || !dest) {
+        throw itemError(file, publicId, `payload_groups[${index}] is invalid`);
+      }
       payloadGroups.push({
         name: pgName,
         count: Math.max(1, int(rec.count, 1)),
@@ -298,13 +376,18 @@ export function parseFixtureItem(raw: unknown, file: string): FixtureLaunch {
   }
 
   const sources: FixtureLaunch["sources"] = [];
-  if (Array.isArray(item.sources)) {
-    for (const row of item.sources) {
-      const rec = asRecord(row);
-      const kind = oneOf<string>(rec?.kind, SOURCE_KINDS);
-      const url = str(rec?.url);
-      const title = str(rec?.title);
-      if (!rec || !kind || !url || !title) continue;
+  if (item.sources != null) {
+    if (!Array.isArray(item.sources)) {
+      throw itemError(file, publicId, "sources must be an array");
+    }
+    for (const [index, row] of item.sources.entries()) {
+      const rec = requireRecord(row, file, publicId, `sources[${index}]`);
+      const kind = oneOf<string>(rec.kind, SOURCE_KINDS);
+      const url = str(rec.url);
+      const title = str(rec.title);
+      if (!kind || !url || !title) {
+        throw itemError(file, publicId, `sources[${index}] is invalid`);
+      }
       sources.push({
         url,
         title,
@@ -316,34 +399,46 @@ export function parseFixtureItem(raw: unknown, file: string): FixtureLaunch {
     }
   }
 
-  const summaryRec = asRecord(item.summary);
-  const createdBy = oneOf<"researcher" | "agent" | "human">(
-    summaryRec?.created_by,
-    SUMMARY_AUTHORS,
-  );
-  const summary =
-    summaryRec && str(summaryRec.body) && createdBy
-      ? {
-          body: str(summaryRec.body) as string,
-          bodyLong: str(summaryRec.body_long),
-          promptTag: str(summaryRec.prompt_tag),
-          model: str(summaryRec.model),
-          promptHash: str(summaryRec.prompt_hash),
-          inputHash: str(summaryRec.input_hash),
-          createdBy,
-          needsReview: bool(summaryRec.needs_review, createdBy === "agent"),
-          isCurrent: bool(summaryRec.is_current, createdBy !== "agent"),
-        }
-      : null;
+  let summary: FixtureLaunch["summary"] = null;
+  if (item.summary != null) {
+    const summaryRec = requireRecord(item.summary, file, publicId, "summary");
+    const createdBy = oneOf<"researcher" | "agent" | "human">(
+      summaryRec.created_by,
+      SUMMARY_AUTHORS,
+    );
+    const body = str(summaryRec.body);
+    if (!body || !createdBy) {
+      throw itemError(file, publicId, "summary requires body and created_by");
+    }
+    summary = {
+      body,
+      bodyLong: str(summaryRec.body_long),
+      promptTag: str(summaryRec.prompt_tag),
+      model: str(summaryRec.model),
+      promptHash: str(summaryRec.prompt_hash),
+      inputHash: str(summaryRec.input_hash),
+      createdBy,
+      needsReview: bool(summaryRec.needs_review, createdBy === "agent"),
+      isCurrent: bool(summaryRec.is_current, createdBy !== "agent"),
+    };
+  }
 
   const recoveries: FixtureLaunch["recoveries"] = [];
-  if (Array.isArray(item.booster_recoveries)) {
-    for (const row of item.booster_recoveries) {
-      const rec = asRecord(row);
-      const method = oneOf<string>(rec?.method, RECOVERY_METHODS);
-      const outcome = oneOf<string>(rec?.outcome, RECOVERY_OUTCOMES);
-      if (!rec || !method || !outcome || typeof rec.attempted !== "boolean") {
-        continue;
+  if (item.booster_recoveries != null) {
+    if (!Array.isArray(item.booster_recoveries)) {
+      throw itemError(file, publicId, "booster_recoveries must be an array");
+    }
+    for (const [index, row] of item.booster_recoveries.entries()) {
+      const rec = requireRecord(
+        row,
+        file,
+        publicId,
+        `booster_recoveries[${index}]`,
+      );
+      const method = oneOf<string>(rec.method, RECOVERY_METHODS);
+      const outcome = oneOf<string>(rec.outcome, RECOVERY_OUTCOMES);
+      if (!method || !outcome || typeof rec.attempted !== "boolean") {
+        throw itemError(file, publicId, `booster_recoveries[${index}] is invalid`);
       }
       recoveries.push({
         attempted: rec.attempted,

@@ -40,7 +40,7 @@ just postgres     # Docker Postgres 16
 just api          # Hono on 127.0.0.1:8080 (all routes; no DB required)
 ```
 
-`just migrate` applies Drizzle SQL in `apps/api` to Compose Postgres. `just seed` loads `packages/fixtures/synthetic` (and `historical` if present). `just admin-key` prints a raw admin key once and stores the HMAC. Python never opens Postgres.
+`just migrate` applies Drizzle SQL in `apps/api` to Compose Postgres. `just seed` loads `packages/fixtures/synthetic` (and `historical` if present). `just admin-key` prints a raw admin key once on stdout (`just admin-key --kind=live`) and stores the HMAC. On Fly: `node apps/api/dist/admin-key.js`. Python never opens Postgres.
 
 ## Conventions
 
