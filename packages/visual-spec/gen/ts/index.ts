@@ -88,6 +88,8 @@ export interface AnimationTimeline {
 export interface KinematicTrack {
   stageId: StageId;
   /**
+   * Strictly increasing t. Equal times make the piecewise lerp divide by zero.
+   *
    * @minItems 2
    */
   samples: [KinematicSample, KinematicSample, ...KinematicSample[]];

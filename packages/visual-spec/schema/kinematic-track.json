@@ -9,6 +9,7 @@
   "properties": {
     "stageId": { "$ref": "common.json#/$defs/stageId" },
     "samples": {
+      "description": "Strictly increasing t. Equal times make the piecewise lerp divide by zero.",
       "type": "array",
       "minItems": 2,
       "items": { "$ref": "#/$defs/kinematicSample" }

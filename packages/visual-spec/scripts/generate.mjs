@@ -323,9 +323,9 @@ function checkFamilySemantics(spec, fileName) {
     tracked.add(track.stageId);
     let prev = -1;
     for (const sample of track.samples) {
-      if (sample.t < prev) {
+      if (sample.t <= prev) {
         throw new Error(
-          `generate: ${spec.familyId} track ${track.stageId} samples must be sorted by t`,
+          `generate: ${spec.familyId} track ${track.stageId} samples must be strictly increasing in t`,
         );
       }
       prev = sample.t;

@@ -98,7 +98,8 @@ animation:
         - { t: 0.18, x: 0.04, y: 1.63, rotation: 0.05, visible: true }
         - { t: 0.32, x: 0.12, y: 2.88, rotation: 0.08, visible: true }
         - { t: 0.34, x: 0.13, y: 2.96, rotation: 0.10, visible: true }
-        - { t: 0.44, x: 0.20, y: 3.55, rotation: 0.11, visible: true }
+        - { t: 0.36, x: 0.14, y: 3.08, rotation: 0.10, visible: true }
+        - { t: 0.44, x: 0.21, y: 3.82, rotation: 0.11, visible: true }
         - { t: 0.52, x: 0.48, y: 3.65, rotation: 0.40, visible: true }
         - { t: 0.60, x: 0.78, y: 3.40, rotation: 0.70, visible: false }
         - { t: 1.00, x: 0.95, y: 3.10, rotation: 0.90, visible: false }
@@ -109,6 +110,7 @@ animation:
         - { t: 0.18, x: 0.04, y: 1.67, rotation: 0.05, visible: true }
         - { t: 0.32, x: 0.12, y: 2.92, rotation: 0.08, visible: true }
         - { t: 0.34, x: 0.13, y: 3.00, rotation: 0.10, visible: true }
-        - { t: 0.52, x: 0.28, y: 4.28, rotation: 0.12, visible: true }
-        - { t: 0.56, x: 0.30, y: 4.45, rotation: 0.12, visible: true }
+        - { t: 0.36, x: 0.14, y: 3.12, rotation: 0.10, visible: true }
+        - { t: 0.52, x: 0.28, y: 4.60, rotation: 0.12, visible: true }
+        - { t: 0.56, x: 0.29, y: 4.65, rotation: 0.12, visible: true }
         - { t: 1.00, x: 0.48, y: 5.20, rotation: 0.12, visible: true }
