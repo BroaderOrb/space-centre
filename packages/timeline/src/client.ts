@@ -213,7 +213,8 @@ export async function collectTimelineWindow(
 ): Promise<TimelineWindowResult> {
   const seen = new Set<string>();
   const items: TimelineCard[] = [];
-  let cursor: string | undefined;
+  // Resume from the caller's cursor; do not restart the same day at offset 0.
+  let cursor = query.cursor;
   const toMs = utcDateMs(query.to);
   let lastMs = Number.NaN;
 

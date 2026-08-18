@@ -147,6 +147,66 @@ describe('collectTimelineWindow', () => {
     assert.equal(result.items[0]?.publicId, 'a');
   });
 
+  it('sends a caller-supplied cursor on page 1', async () => {
+    const seen: TimelineWindowQuery[] = [];
+    await collectTimelineWindow(async (query) => {
+      seen.push(query);
+      return page([card('z', '1957-10-04T00:00:00Z')]);
+    }, {
+      from: '1957-10-01',
+      to: '1958-01-01',
+      cursor: 'resume-me',
+    });
+
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0]?.cursor, 'resume-me');
+    assert.ok(!('offset' in (seen[0] ?? {})));
+  });
+
+  it('does not repeat the first page after a cap + beginHydrate resume', async () => {
+    const firstPages: TimelinePage[] = [];
+    for (let i = 1; i <= MAX_TIMELINE_PAGES; i += 1) {
+      firstPages.push(
+        page([card(`a${i}`, '1957-12-31T12:00:00Z')], `c${i}`),
+      );
+    }
+
+    let firstIdx = 0;
+    const first = await collectTimelineWindow(async (query) => {
+      if (firstIdx === 0) assert.equal(query.cursor, undefined);
+      const next = firstPages[firstIdx];
+      firstIdx += 1;
+      assert.ok(next);
+      return next;
+    }, { from: '1957-12-31', to: '1958-01-01' });
+
+    assert.equal(first.complete, false);
+    assert.equal(first.items[0]?.publicId, 'a1');
+    assert.equal(first.resumeCursor, `c${MAX_TIMELINE_PAGES}`);
+
+    const requested = { from: '1957-12-31', to: '1958-01-01' };
+    const planned = beginHydrate(
+      requested,
+      finishHydrate({ covered: [] }, requested, first),
+    );
+    assert.ok(planned);
+    assert.equal(planned.cursor, first.resumeCursor);
+
+    const seen: Array<string | undefined> = [];
+    const second = await collectTimelineWindow(async (query) => {
+      seen.push(query.cursor);
+      return page([card('leftover', '1957-12-31T20:00:00Z')]);
+    }, planned);
+
+    assert.deepEqual(seen, [first.resumeCursor]);
+    assert.deepEqual(
+      second.items.map((item) => item.publicId),
+      ['leftover'],
+    );
+    assert.ok(!first.items.some((item) => item.publicId === 'leftover'));
+    assert.ok(!second.items.some((item) => item.publicId === 'a1'));
+  });
+
   it('does not cover the last net day when the page cap is hit', async () => {
     let n = 0;
     const result = await collectTimelineWindow(async () => {
