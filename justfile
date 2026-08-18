@@ -9,7 +9,10 @@ postgres-down:
 
 # Placeholders — implemented on Tracks B / D.
 generate:
-    @echo "generate: packages/contracts + visual-spec codegen (PR-002 / PR-004)"
+    pnpm --filter @space-centre/contracts generate
+
+check-gen:
+    pnpm --filter @space-centre/contracts check-gen
 
 migrate:
     @echo "migrate: apps/api Drizzle (PR-B02)"

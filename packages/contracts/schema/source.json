@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/source.json",
+  "title": "Source",
+  "description": "Primary-source index row attached to a launch. Keyed by URL on merge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "launch_id", "url", "title", "kind", "weight"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "launch_id": { "$ref": "common.json#/$defs/uuid" },
+    "url": { "type": "string", "format": "uri", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "kind": { "$ref": "common.json#/$defs/sourceKind" },
+    "published_at": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/timestamptz" },
+        { "type": "null" }
+      ]
+    },
+    "retrieved_at": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/timestamptz" },
+        { "type": "null" }
+      ]
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Researcher-assigned authority. Failures bias toward official reports."
+    }
+  }
+}

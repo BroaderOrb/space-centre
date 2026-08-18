@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/launch.json",
+  "title": "Launch",
+  "description": "Stored launch row. Greyed is derived from status/net and is not stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "public_id",
+    "class",
+    "status",
+    "featured",
+    "net",
+    "net_precision",
+    "updated_at",
+    "name"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "public_id": { "$ref": "common.json#/$defs/publicId" },
+    "cospar_series": {
+      "type": ["string", "null"],
+      "description": "Launch series only, e.g. 1957-001. Not the A/B object designator."
+    },
+    "class": { "$ref": "common.json#/$defs/launchClass" },
+    "status": { "$ref": "common.json#/$defs/launchStatus" },
+    "featured": {
+      "type": "boolean",
+      "description": "Later rail switch. v1 stays false and is not OR'd into the default index."
+    },
+    "net": { "$ref": "common.json#/$defs/timestamptz" },
+    "net_precision": { "$ref": "common.json#/$defs/netPrecision" },
+    "updated_at": {
+      "allOf": [{ "$ref": "common.json#/$defs/timestamptz" }],
+      "description": "Optimistic concurrency token for PATCH If-Match."
+    },
+    "vehicle_config_id": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/uuid" },
+        { "type": "null" }
+      ],
+      "description": "Nullable FK to vehicle_configs. Default family when no visual binding row exists."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display name. Not unique and never a key."
+    },
+    "merged_into": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/uuid" },
+        { "type": "null" }
+      ],
+      "description": "Set on a merge loser stub. Survivor UUID stays on the surviving row."
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/launch-visual-binding.json",
+  "title": "LaunchVisualBinding",
+  "description": "Per-launch visual-spec override. Missing row means _generic. UNIQUE (launch_id).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "launch_id",
+    "family_id",
+    "config_id",
+    "omitted_beats",
+    "extra_beats"
+  ],
+  "properties": {
+    "launch_id": { "$ref": "common.json#/$defs/uuid" },
+    "family_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "visual-spec familyId."
+    },
+    "config_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "vehicle_configs slug."
+    },
+    "asset_override": {
+      "type": ["string", "null"],
+      "description": "AssetRef.id when this flight should not use the family default."
+    },
+    "omitted_beats": {
+      "type": "array",
+      "items": { "$ref": "common.json#/$defs/animationBeatType" },
+      "description": "Beats to drop for this flight (e.g. landing if expended)."
+    },
+    "extra_beats": {
+      "type": "array",
+      "items": { "$ref": "common.json#/$defs/extraBeat" },
+      "description": "Additional beats (e.g. failure at t=0.31)."
+    }
+  }
+}

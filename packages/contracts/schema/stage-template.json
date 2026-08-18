@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/stage-template.json",
+  "title": "StageTemplate",
+  "description": "Stage-graph node on a vehicle config (S1C, S-II, LES, side booster, …).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "vehicle_config_id",
+    "key",
+    "role",
+    "count",
+    "recoverable",
+    "draw_order"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/uuid" },
+    "vehicle_config_id": { "$ref": "common.json#/$defs/uuid" },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Node id within the config, e.g. S1C or booster-left."
+    },
+    "role": { "$ref": "common.json#/$defs/stageRole" },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Covers Falcon Heavy side cores and Electron kick stages without extra tables."
+    },
+    "recoverable": { "type": "boolean" },
+    "draw_order": { "type": "integer" }
+  }
+}

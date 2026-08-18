@@ -9,4 +9,6 @@ dependencies = []
 members = ["apps/researcher", "apps/agent"]
 
 [dependency-groups]
-dev = []
+dev = [
+    "datamodel-code-generator==0.33.0",
+]

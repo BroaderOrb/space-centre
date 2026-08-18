@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/launch-draft.json",
+  "title": "LaunchDraft",
+  "description": "Normalized launch the Researcher emits. No pad, crew, or detailed orbit elements. Server assigns id and updated_at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "public_id",
+    "class",
+    "status",
+    "net",
+    "net_precision",
+    "name"
+  ],
+  "properties": {
+    "public_id": { "$ref": "common.json#/$defs/publicId" },
+    "cospar_series": { "type": ["string", "null"] },
+    "class": { "$ref": "common.json#/$defs/launchClass" },
+    "status": { "$ref": "common.json#/$defs/launchStatus" },
+    "featured": {
+      "type": "boolean",
+      "description": "Defaults false. v1 promote/seed does not flip it."
+    },
+    "net": { "$ref": "common.json#/$defs/timestamptz" },
+    "net_precision": { "$ref": "common.json#/$defs/netPrecision" },
+    "name": { "type": "string", "minLength": 1 },
+    "vehicle_config_id": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/uuid" },
+        { "type": "null" }
+      ]
+    },
+    "vehicle_family_id": {
+      "type": ["string", "null"],
+      "description": "visual-spec familyId when the config UUID is not yet known."
+    },
+    "vehicle_config_slug": {
+      "type": ["string", "null"],
+      "description": "vehicle_configs slug when the config UUID is not yet known."
+    },
+    "external_ids": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/externalIdDraft" }
+    },
+    "stages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/launchStageDraft" }
+    },
+    "payload_groups": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/payloadGroupDraft" }
+    },
+    "booster_recoveries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/boosterRecoveryDraft" }
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/sourceDraft" }
+    },
+    "summary": { "$ref": "#/$defs/summaryDraft" },
+    "visual": { "$ref": "#/$defs/visualBindingDraft" }
+  },
+  "$defs": {
+    "externalIdDraft": {
+      "title": "ExternalIdDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "value"],
+      "properties": {
+        "system": { "$ref": "common.json#/$defs/externalIdSystem" },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "launchStageDraft": {
+      "title": "LaunchStageDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sort_order"],
+      "properties": {
+        "stage_template_id": {
+          "oneOf": [
+            { "$ref": "common.json#/$defs/uuid" },
+            { "type": "null" }
+          ]
+        },
+        "stage_key": {
+          "type": ["string", "null"],
+          "description": "stage_templates.key when the template UUID is not yet known."
+        },
+        "serial": { "type": ["string", "null"] },
+        "outcome": { "type": ["string", "null"] },
+        "sort_order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "payloadGroupDraft": {
+      "title": "PayloadGroupDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "count", "destination", "is_primary", "sort_order"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "count": { "type": "integer", "minimum": 1 },
+        "kind": { "type": ["string", "null"] },
+        "operator": { "type": ["string", "null"] },
+        "destination": { "$ref": "common.json#/$defs/payloadDestination" },
+        "is_primary": { "type": "boolean" },
+        "sort_order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "boosterRecoveryDraft": {
+      "title": "BoosterRecoveryDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempted", "method", "outcome"],
+      "properties": {
+        "stage_key": { "type": ["string", "null"] },
+        "attempted": { "type": "boolean" },
+        "method": { "$ref": "common.json#/$defs/recoveryMethod" },
+        "location": { "type": ["string", "null"] },
+        "outcome": { "$ref": "common.json#/$defs/recoveryOutcome" }
+      }
+    },
+    "sourceDraft": {
+      "title": "SourceDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "title", "kind", "weight"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "common.json#/$defs/sourceKind" },
+        "published_at": {
+          "oneOf": [
+            { "$ref": "common.json#/$defs/timestamptz" },
+            { "type": "null" }
+          ]
+        },
+        "retrieved_at": {
+          "oneOf": [
+            { "$ref": "common.json#/$defs/timestamptz" },
+            { "type": "null" }
+          ]
+        },
+        "weight": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "summaryDraft": {
+      "title": "SummaryDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body", "created_by"],
+      "properties": {
+        "body": { "type": "string", "minLength": 1 },
+        "body_long": { "type": ["string", "null"] },
+        "prompt_tag": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "prompt_hash": { "type": ["string", "null"] },
+        "input_hash": { "type": ["string", "null"] },
+        "created_by": { "$ref": "common.json#/$defs/summaryCreatedBy" },
+        "needs_review": { "type": "boolean" },
+        "is_current": { "type": "boolean" }
+      }
+    },
+    "visualBindingDraft": {
+      "title": "VisualBindingDraft",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family_id", "config_id"],
+      "properties": {
+        "family_id": { "type": "string", "minLength": 1 },
+        "config_id": { "type": "string", "minLength": 1 },
+        "asset_override": { "type": ["string", "null"] },
+        "omitted_beats": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/animationBeatType" }
+        },
+        "extra_beats": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/extraBeat" }
+        }
+      }
+    }
+  }
+}

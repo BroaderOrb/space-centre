@@ -1,5 +1,17 @@
 {
   "name": "@space-centre/contracts",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./gen/ts/index.ts",
+    "./schema/*": "./schema/*"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check-gen": "node scripts/check-gen"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "^15.0.4"
+  }
 }

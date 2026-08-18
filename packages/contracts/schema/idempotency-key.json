@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/schema/idempotency-key.json",
+  "title": "IdempotencyKey",
+  "description": "24h replay cache for writer Idempotency-Key headers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "api_key_id",
+    "method",
+    "path",
+    "status",
+    "response_body",
+    "created_at",
+    "expires_at"
+  ],
+  "properties": {
+    "key": { "type": "string", "minLength": 1 },
+    "api_key_id": { "$ref": "common.json#/$defs/uuid" },
+    "method": { "$ref": "common.json#/$defs/httpMethod" },
+    "path": { "type": "string", "minLength": 1 },
+    "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+    "response_body": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Stored response payload replayed on a matching retry."
+    },
+    "created_at": { "$ref": "common.json#/$defs/timestamptz" },
+    "expires_at": {
+      "allOf": [{ "$ref": "common.json#/$defs/timestamptz" }],
+      "description": "created_at + 24h."
+    }
+  }
+}
