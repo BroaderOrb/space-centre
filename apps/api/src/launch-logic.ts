@@ -92,6 +92,9 @@ export type AnimationBeatType = (typeof ANIMATION_BEATS)[number];
 export const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
 
+export const AGENT_RUN_STATUSES = ["running", "succeeded", "failed"] as const;
+export type AgentRunStatus = (typeof AGENT_RUN_STATUSES)[number];
+
 export const FAILURE_STATUSES = ["failure", "partial_failure", "prelaunch_failure"] as const;
 export const GREY_STATUSES = ["scheduled", "tbd", "go", "hold"] as const;
 export const TERMINAL_FLOWN_STATUSES = [
@@ -107,6 +110,8 @@ export const UUID_RE =
 export const DEFAULT_FAMILY_ID = "_generic";
 export const DEFAULT_TIMELINE_LIMIT = 100;
 export const MAX_TIMELINE_LIMIT = 200;
+export const DEFAULT_AGENT_RUN_LIMIT = 20;
+export const MAX_AGENT_RUN_LIMIT = 100;
 export const MAX_BATCH_ITEMS = 100;
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 export const USAGE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
@@ -164,6 +169,10 @@ export function isAnimationBeat(value: unknown): value is AnimationBeatType {
 
 export function isHttpMethod(value: unknown): value is HttpMethod {
   return typeof value === "string" && (HTTP_METHODS as readonly string[]).includes(value);
+}
+
+export function isAgentRunStatus(value: unknown): value is AgentRunStatus {
+  return typeof value === "string" && (AGENT_RUN_STATUSES as readonly string[]).includes(value);
 }
 
 export function isUuid(value: string): boolean {

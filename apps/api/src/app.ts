@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { mountAgentRoutes } from "./agent-routes.js";
+import { defaultAgentStore, type AgentStore } from "./agent-store.js";
 import { createGate, type AuthRuntime } from "./auth.js";
 import { defaultCatalogStore } from "./catalog-db.js";
 import type { CatalogStore } from "./catalog-store.js";
@@ -29,7 +31,7 @@ import { mountCatalogWriterRoutes } from "./write-routes.js";
  *   (404, not 401) so a stolen public hostname cannot reach writers.
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
- * Catalog reads/writes are real. Agent run/invocation routes stay 501 (PR-B07).
+ * Catalog reads/writes and agent run/invocation writes are real.
  * Hono does not emit a spec.
  */
 
@@ -46,6 +48,7 @@ export type AppOptions = {
   idempotencyStore?: IdempotencyStore;
   visualFamilies?: Map<string, FamilySpec>;
   agentWritesEnabled?: boolean;
+  agentStore?: AgentStore;
 };
 
 const PLACEHOLDER_HTML = `<!doctype html>
@@ -137,11 +140,6 @@ export function mountWriterRoutes(
     mountCatalogWriterRoutes(app, deps);
   }
 
-  app.post("/v1/internal/agent/runs", stub);
-  app.get("/v1/internal/agent/runs", stub);
-  app.patch("/v1/internal/agent/runs/:id", stub);
-  app.post("/v1/internal/agent/invocations", stub);
-
   app.get("/v1/admin/agent/runs", stub);
 }
 
@@ -154,6 +152,7 @@ function assemble(
   const catalog = options.catalogStore ?? defaultCatalogStore();
   const usage = options.usageStore ?? defaultUsageStore();
   const idempotency = options.idempotencyStore ?? defaultIdempotencyStore();
+  const agent = options.agentStore ?? defaultAgentStore();
   const families = options.visualFamilies ?? loadVisualFamilies();
   const agentWritesEnabled =
     options.agentWritesEnabled ?? parseEnvFlag(process.env.AGENT_WRITES_ENABLED);
@@ -170,6 +169,12 @@ function assemble(
       usage,
       now: runtime.now,
       agentWritesEnabled,
+    });
+    mountAgentRoutes(app, {
+      agent,
+      catalog,
+      idempotency,
+      now: runtime.now,
     });
   } else {
     app.all("/v1/internal/*", notFound);

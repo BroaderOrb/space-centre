@@ -28,9 +28,8 @@ pnpm --filter @space-centre/api dev
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
 - `POST/GET /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke` — HMAC keys (admin scope)
 - public catalog: `GET /v1/timeline/index`, `GET /v1/timeline`, `GET /v1/launches*`, `GET /v1/vehicles*`
-- writers (`launches:write`): `POST/PATCH /v1/internal/launches`, visual, sources, summary, prune
+- writers (`launches:write`): `POST/PATCH /v1/internal/launches`, visual, sources, summary, prune, `POST/GET/PATCH /v1/internal/agent/runs` (`previousCursor` on start), `POST /v1/internal/agent/invocations`
 - admin: `:batch` (409 `agent_live` when `AGENT_WRITES_ENABLED`), merge, summary approve
-- Agent run/invocation routes — `501 { "error": "not_implemented" }` until PR-B07
 
 ```text
 just postgres
