@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 96" width="48" height="96" fill="none">
+  <!-- Cluster + core seam. Strap-ons as separate lobes. -->
+  <ellipse cx="24" cy="52" rx="5" ry="36" fill="#8B93A7"/>
+  <ellipse cx="14" cy="58" rx="5" ry="30" fill="#8B93A7"/>
+  <ellipse cx="34" cy="58" rx="5" ry="30" fill="#8B93A7"/>
+  <ellipse cx="18" cy="62" rx="4" ry="26" fill="#3A4154"/>
+  <ellipse cx="30" cy="62" rx="4" ry="26" fill="#3A4154"/>
+  <circle cx="24" cy="16" r="5" fill="#8B93A7"/>
+</svg>

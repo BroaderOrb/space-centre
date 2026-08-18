@@ -1,0 +1,141 @@
+# Block 1: twin solids + core + ICPS + Orion/LAS.
+familyId: sls
+displayName: SLS
+coordinateSystem:
+  origin: pad
+  x: downrange
+  y: up
+  unit: stackHeight
+lod:
+  glyph:
+    id: sls/glyph
+    src: /assets/visual/sls/glyph.svg
+    lod: glyph
+    viewBox: [0, 0, 18, 48]
+    anchor: { x: 9, y: 48 }
+  silhouette:
+    id: sls/silhouette
+    src: /assets/visual/sls/silhouette.svg
+    lod: silhouette
+    viewBox: [0, 0, 40, 96]
+    anchor: { x: 20, y: 96 }
+  detailed:
+    id: sls/detailed
+    src: /assets/visual/sls/detailed.svg
+    lod: detailed
+    viewBox: [0, 0, 80, 192]
+    anchor: { x: 40, y: 192 }
+stageGraph:
+  - id: booster
+    role: booster
+    count: 2
+    recoverable: false
+    drawOrder: 0
+    plumeAnchor: { x: 0, y: 0 }
+    holddownAnchor: { x: 0, y: 0 }
+    sepDirection: { x: -0.22, y: -0.12 }
+  - id: core
+    role: core
+    count: 1
+    recoverable: false
+    drawOrder: 1
+    plumeAnchor: { x: 0, y: 0 }
+    holddownAnchor: { x: 0, y: 0 }
+  - id: upper
+    role: upper
+    count: 1
+    recoverable: false
+    drawOrder: 2
+    plumeAnchor: { x: 0, y: 0.62 }
+  - id: payload
+    role: payload
+    count: 1
+    recoverable: false
+    drawOrder: 3
+  - id: escape_tower
+    role: escape_tower
+    count: 1
+    recoverable: false
+    drawOrder: 4
+animation:
+  durationMs: 18000
+  beats:
+    - { t: 0.00, type: ignition, stageIds: [booster, core] }
+    - { t: 0.04, type: holddown_release, stageIds: [booster, core] }
+    - { t: 0.06, type: liftoff, stageIds: [booster, core, upper, payload, escape_tower] }
+    - { t: 0.20, type: max_q, stageIds: [booster, core] }
+    - { t: 0.24, type: sep, stageIds: [escape_tower] }
+    - { t: 0.32, type: meco, stageIds: [booster] }
+    - { t: 0.34, type: sep, stageIds: [booster] }
+    - { t: 0.58, type: meco, stageIds: [core] }
+    - { t: 0.60, type: sep, stageIds: [core] }
+    - { t: 0.62, type: second_ignition, stageIds: [upper] }
+    - { t: 0.82, type: seco, stageIds: [upper] }
+    - { t: 0.90, type: deploy, stageIds: [payload] }
+  tracks:
+    - stageId: booster
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.08, y: 0.70, rotation: 0.10, visible: true }
+        - { t: 0.24, x: 0.10, y: 0.88, rotation: 0.12, visible: true }
+        - { t: 0.32, x: 0.16, y: 1.30, rotation: 0.16, visible: true }
+        - { t: 0.34, x: 0.17, y: 1.38, rotation: 0.18, visible: true }
+        - { t: 0.36, x: 0.08, y: 1.32, rotation: 0.30, visible: true }
+        - { t: 0.40, x: -0.06, y: 1.15, rotation: 0.50, visible: true }
+        - { t: 0.48, x: -0.24, y: 0.80, rotation: 0.70, visible: false }
+        - { t: 1.00, x: -0.42, y: 0.18, rotation: 0.90, visible: false }
+    - stageId: core
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.08, y: 0.70, rotation: 0.10, visible: true }
+        - { t: 0.24, x: 0.10, y: 0.88, rotation: 0.12, visible: true }
+        - { t: 0.32, x: 0.16, y: 1.30, rotation: 0.16, visible: true }
+        - { t: 0.34, x: 0.17, y: 1.38, rotation: 0.18, visible: true }
+        - { t: 0.58, x: 0.32, y: 2.40, rotation: 0.14, visible: true }
+        - { t: 0.60, x: 0.34, y: 2.46, rotation: 0.22, visible: true }
+        - { t: 0.66, x: 0.50, y: 2.28, rotation: 0.40, visible: true }
+        - { t: 0.80, x: 0.85, y: 1.60, rotation: 0.70, visible: false }
+        - { t: 1.00, x: 1.00, y: 1.10, rotation: 0.85, visible: false }
+    - stageId: upper
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.08, y: 0.70, rotation: 0.10, visible: true }
+        - { t: 0.24, x: 0.10, y: 0.88, rotation: 0.12, visible: true }
+        - { t: 0.32, x: 0.16, y: 1.30, rotation: 0.16, visible: true }
+        - { t: 0.34, x: 0.17, y: 1.38, rotation: 0.18, visible: true }
+        - { t: 0.58, x: 0.32, y: 2.42, rotation: 0.14, visible: true }
+        - { t: 0.60, x: 0.33, y: 2.50, rotation: 0.14, visible: true }
+        - { t: 0.62, x: 0.34, y: 2.60, rotation: 0.14, visible: true }
+        - { t: 0.82, x: 0.44, y: 3.35, rotation: 0.10, visible: true }
+        - { t: 0.90, x: 0.48, y: 3.52, rotation: 0.08, visible: true }
+        - { t: 1.00, x: 0.52, y: 3.70, rotation: 0.08, visible: true }
+    - stageId: payload
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.08, y: 0.70, rotation: 0.10, visible: true }
+        - { t: 0.24, x: 0.10, y: 0.88, rotation: 0.12, visible: true }
+        - { t: 0.32, x: 0.16, y: 1.30, rotation: 0.16, visible: true }
+        - { t: 0.34, x: 0.17, y: 1.38, rotation: 0.18, visible: true }
+        - { t: 0.58, x: 0.32, y: 2.42, rotation: 0.14, visible: true }
+        - { t: 0.82, x: 0.44, y: 3.37, rotation: 0.10, visible: true }
+        - { t: 0.90, x: 0.47, y: 3.55, rotation: 0.08, visible: true }
+        - { t: 1.00, x: 0.48, y: 3.82, rotation: 0.06, visible: true }
+    - stageId: escape_tower
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.08, y: 0.70, rotation: 0.10, visible: true }
+        - { t: 0.24, x: 0.12, y: 1.00, rotation: 0.06, visible: true }
+        - { t: 0.26, x: 0.16, y: 1.18, rotation: 0.04, visible: true }
+        - { t: 0.30, x: 0.22, y: 1.36, rotation: 0.02, visible: true }
+        - { t: 0.34, x: 0.28, y: 1.50, rotation: 0, visible: false }
+        - { t: 1.00, x: 0.36, y: 1.70, rotation: 0, visible: false }

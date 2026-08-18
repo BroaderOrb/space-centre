@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 48" width="16" height="48" fill="none">
+  <!-- Thin black stick. -->
+  <rect x="7" y="12" width="2" height="34" fill="#1A1D26"/>
+  <path fill="#8B93A7" d="M7 12h2L8 4z"/>
+</svg>

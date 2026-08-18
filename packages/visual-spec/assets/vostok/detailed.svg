@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- Four strap-ons, Blok E, Vostok sphere. One ID stripe. -->
+  <ellipse cx="40" cy="116" rx="8" ry="60" fill="#8B93A7"/>
+  <ellipse cx="24" cy="126" rx="8" ry="48" fill="#8B93A7"/>
+  <ellipse cx="56" cy="126" rx="8" ry="48" fill="#8B93A7"/>
+  <ellipse cx="30" cy="132" rx="7" ry="42" fill="#3A4154"/>
+  <ellipse cx="50" cy="132" rx="7" ry="42" fill="#3A4154"/>
+  <rect x="34" y="52" width="12" height="16" fill="#D6DCE8"/>
+  <rect x="34" y="56" width="12" height="3" fill="#8A4540"/>
+  <circle cx="40" cy="36" r="16" fill="#D6DCE8"/>
+</svg>

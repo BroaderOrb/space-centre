@@ -1,0 +1,90 @@
+# Catch default (y never reaches 0). IFT failures are instance extraBeats.
+familyId: starship
+displayName: Starship
+coordinateSystem:
+  origin: pad
+  x: downrange
+  y: up
+  unit: stackHeight
+lod:
+  glyph:
+    id: starship/glyph
+    src: /assets/visual/starship/glyph.svg
+    lod: glyph
+    viewBox: [0, 0, 18, 48]
+    anchor: { x: 9, y: 48 }
+  silhouette:
+    id: starship/silhouette
+    src: /assets/visual/starship/silhouette.svg
+    lod: silhouette
+    viewBox: [0, 0, 40, 96]
+    anchor: { x: 20, y: 96 }
+  detailed:
+    id: starship/detailed
+    src: /assets/visual/starship/detailed.svg
+    lod: detailed
+    viewBox: [0, 0, 72, 192]
+    anchor: { x: 36, y: 192 }
+stageGraph:
+  - id: core
+    role: core
+    count: 1
+    recoverable: true
+    drawOrder: 0
+    plumeAnchor: { x: 0, y: 0 }
+    holddownAnchor: { x: 0, y: 0 }
+  - id: upper
+    role: upper
+    count: 1
+    recoverable: false
+    drawOrder: 1
+    plumeAnchor: { x: 0, y: 0.48 }
+animation:
+  durationMs: 22000
+  beats:
+    - { t: 0.00, type: ignition, stageIds: [core] }
+    - { t: 0.04, type: holddown_release, stageIds: [core] }
+    - { t: 0.06, type: liftoff, stageIds: [core, upper] }
+    - { t: 0.20, type: max_q, stageIds: [core] }
+    - { t: 0.36, type: meco, stageIds: [core] }
+    - { t: 0.38, type: sep, stageIds: [core] }
+    - { t: 0.40, type: second_ignition, stageIds: [upper] }
+    - { t: 0.44, type: boostback, stageIds: [core] }
+    - { t: 0.62, type: entry, stageIds: [core] }
+    - { t: 0.78, type: seco, stageIds: [upper] }
+    - { t: 0.80, type: landing, stageIds: [core] }
+  landings:
+    - { stageId: core, method: catch, x: -0.35 }
+  tracks:
+    - stageId: core
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.05, y: 0.50, rotation: 0.10, visible: true }
+        - { t: 0.36, x: 0.14, y: 1.25, rotation: 0.20, visible: true }
+        - { t: 0.38, x: 0.16, y: 1.28, rotation: 0.28, visible: true }
+        - { t: 0.40, x: 0.20, y: 1.26, rotation: 0.90, visible: true }
+        - { t: 0.42, x: 0.18, y: 1.22, rotation: 2.20, visible: true }
+        - { t: 0.44, x: 0.10, y: 1.18, rotation: 2.90, visible: true }
+        - { t: 0.50, x: -0.10, y: 1.05, rotation: 3.05, visible: true }
+        - { t: 0.56, x: -0.22, y: 0.95, rotation: 3.00, visible: true }
+        - { t: 0.62, x: -0.28, y: 0.72, rotation: 2.60, visible: true }
+        - { t: 0.68, x: -0.32, y: 0.48, rotation: 1.40, visible: true }
+        - { t: 0.74, x: -0.34, y: 0.36, rotation: 0.70, visible: true }
+        - { t: 0.80, x: -0.34, y: 0.30, rotation: 0.25, visible: true }
+        - { t: 0.82, x: -0.35, y: 0.24, rotation: 0.10, visible: true }
+        - { t: 0.84, x: -0.35, y: 0.18, rotation: 0, visible: true }
+        - { t: 1.00, x: -0.35, y: 0.18, rotation: 0, visible: true }
+    - stageId: upper
+      samples:
+        - { t: 0.00, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.04, x: 0, y: 0, rotation: 0, visible: true }
+        - { t: 0.06, x: 0, y: 0.04, rotation: 0, visible: true }
+        - { t: 0.20, x: 0.05, y: 0.50, rotation: 0.10, visible: true }
+        - { t: 0.36, x: 0.14, y: 1.25, rotation: 0.20, visible: true }
+        - { t: 0.38, x: 0.15, y: 1.32, rotation: 0.20, visible: true }
+        - { t: 0.40, x: 0.16, y: 1.40, rotation: 0.20, visible: true }
+        - { t: 0.62, x: 0.30, y: 2.55, rotation: 0.14, visible: true }
+        - { t: 0.78, x: 0.38, y: 3.20, rotation: 0.10, visible: true }
+        - { t: 1.00, x: 0.48, y: 3.60, rotation: 0.08, visible: true }

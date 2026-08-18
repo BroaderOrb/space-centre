@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 96" width="48" height="96" fill="none">
+  <!-- ET + SRM pair + orbiter wing. No runway. -->
+  <rect x="20" y="10" width="8" height="80" rx="3" fill="#8B93A7"/>
+  <rect x="14" y="22" width="5" height="62" fill="#8B93A7"/>
+  <rect x="29" y="22" width="5" height="62" fill="#8B93A7"/>
+  <path fill="#3A4154" d="M27 30h14l-2 36H28z"/>
+  <rect x="20" y="48" width="8" height="1" fill="#3A4154"/>
+</svg>

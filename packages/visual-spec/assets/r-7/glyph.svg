@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 48" width="20" height="48" fill="none">
+  <!-- Four-lobe cluster. Identity at 8px. -->
+  <ellipse cx="10" cy="28" rx="2.2" ry="16" fill="#8B93A7"/>
+  <ellipse cx="5.5" cy="30" rx="2" ry="13" fill="#8B93A7"/>
+  <ellipse cx="14.5" cy="30" rx="2" ry="13" fill="#8B93A7"/>
+  <ellipse cx="7.5" cy="32" rx="1.6" ry="11" fill="#3A4154"/>
+  <ellipse cx="12.5" cy="32" rx="1.6" ry="11" fill="#3A4154"/>
+  <circle cx="10" cy="10" r="2.2" fill="#D6DCE8"/>
+</svg>

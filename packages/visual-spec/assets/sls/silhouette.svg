@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 96" width="40" height="96" fill="none">
+  <!-- Core + SRB pair + Orion/LAS. -->
+  <rect x="16" y="14" width="8" height="76" fill="#8B93A7"/>
+  <rect x="9" y="28" width="6" height="58" fill="#8B93A7"/>
+  <rect x="25" y="28" width="6" height="58" fill="#8B93A7"/>
+  <rect x="17" y="8" width="6" height="8" fill="#8B93A7"/>
+  <rect x="19" y="2" width="2" height="8" fill="#3A4154"/>
+  <rect x="16" y="48" width="8" height="1" fill="#3A4154"/>
+</svg>

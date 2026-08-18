@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 48" width="20" height="48" fill="none">
+  <!-- Tank + wing block. Identity at 8px. -->
+  <rect x="8" y="8" width="5" height="38" rx="1.5" fill="#D6DCE8"/>
+  <rect x="5" y="14" width="2.5" height="30" fill="#3A4154"/>
+  <rect x="13.5" y="14" width="2.5" height="30" fill="#3A4154"/>
+  <path fill="#8B93A7" d="M12 18h7l-1 16H13z"/>
+</svg>

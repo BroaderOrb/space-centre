@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 96" width="48" height="96" fill="none">
+  <!-- Three cores + upper seam. No legs. -->
+  <rect x="10" y="42" width="7" height="50" fill="#8B93A7"/>
+  <rect x="20.5" y="40" width="7" height="52" fill="#8B93A7"/>
+  <rect x="31" y="42" width="7" height="50" fill="#8B93A7"/>
+  <rect x="21.5" y="18" width="5" height="22" fill="#8B93A7"/>
+  <path fill="#8B93A7" d="M21.5 18h5L24 4z"/>
+  <rect x="21.5" y="18" width="5" height="1" fill="#3A4154"/>
+</svg>

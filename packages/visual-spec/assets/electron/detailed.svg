@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 192" width="64" height="192" fill="none">
+  <!-- Black composite stack, small fairing, kick as a nub. -->
+  <rect x="27" y="88" width="10" height="96" fill="#1A1D26"/>
+  <rect x="27.5" y="52" width="9" height="36" fill="#3A4154"/>
+  <rect x="28.5" y="44" width="7" height="8" fill="#8B93A7"/>
+  <path fill="#C9B8A0" d="M27.5 52h9c0 0-1-24-4.5-40-3.5 16-4.5 40-4.5 40z"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- White core, grey boosters, large fairing. -->
+  <rect x="32" y="44" width="16" height="140" fill="#D6DCE8"/>
+  <rect x="14" y="72" width="12" height="112" fill="#8B93A7"/>
+  <rect x="54" y="72" width="12" height="112" fill="#8B93A7"/>
+  <rect x="22" y="80" width="10" height="104" fill="#3A4154"/>
+  <rect x="48" y="80" width="10" height="104" fill="#3A4154"/>
+  <path fill="#D6DCE8" d="M32 44h16c0 0-2-24-8-40-6 16-8 40-8 40z"/>
+</svg>

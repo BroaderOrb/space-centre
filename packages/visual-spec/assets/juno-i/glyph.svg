@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 48" width="16" height="48" fill="none">
+  <!-- Pencil Redstone + clustered nose. -->
+  <rect x="7" y="16" width="2" height="30" fill="#D6DCE8"/>
+  <rect x="6.5" y="8" width="3" height="8" fill="#8B93A7"/>
+  <path fill="#8B93A7" d="M6.5 8h3L8 3z"/>
+</svg>

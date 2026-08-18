@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- Conical Block A, stepped uppers. Quiet metal only. -->
+  <path fill="#8B93A7" d="M10 184h60l-14-88H24z"/>
+  <rect x="10" y="168" width="60" height="8" fill="#3A4154"/>
+  <rect x="24" y="72" width="32" height="24" fill="#D6DCE8"/>
+  <rect x="28" y="40" width="24" height="32" fill="#8B93A7"/>
+  <path fill="#D6DCE8" d="M28 40h24L40 12z"/>
+  <rect x="24" y="96" width="32" height="2" fill="#3A4154"/>
+  <rect x="28" y="72" width="24" height="2" fill="#3A4154"/>
+</svg>

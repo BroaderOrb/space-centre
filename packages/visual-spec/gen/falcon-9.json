@@ -1,0 +1,595 @@
+{
+  "familyId": "falcon-9",
+  "displayName": "Falcon 9",
+  "coordinateSystem": {
+    "origin": "pad",
+    "x": "downrange",
+    "y": "up",
+    "unit": "stackHeight"
+  },
+  "lod": {
+    "glyph": {
+      "id": "falcon-9/glyph",
+      "src": "/assets/visual/falcon-9/glyph.svg",
+      "lod": "glyph",
+      "viewBox": [
+        0,
+        0,
+        16,
+        48
+      ],
+      "anchor": {
+        "x": 8,
+        "y": 48
+      }
+    },
+    "silhouette": {
+      "id": "falcon-9/silhouette",
+      "src": "/assets/visual/falcon-9/silhouette.svg",
+      "lod": "silhouette",
+      "viewBox": [
+        0,
+        0,
+        32,
+        96
+      ],
+      "anchor": {
+        "x": 16,
+        "y": 96
+      }
+    },
+    "detailed": {
+      "id": "falcon-9/detailed",
+      "src": "/assets/visual/falcon-9/detailed.svg",
+      "lod": "detailed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        192
+      ],
+      "anchor": {
+        "x": 32,
+        "y": 192
+      }
+    }
+  },
+  "stageGraph": [
+    {
+      "id": "core",
+      "role": "core",
+      "count": 1,
+      "recoverable": true,
+      "drawOrder": 0,
+      "plumeAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "holddownAnchor": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "upper",
+      "role": "upper",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 1,
+      "plumeAnchor": {
+        "x": 0,
+        "y": 0.42
+      }
+    },
+    {
+      "id": "payload",
+      "role": "payload",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 2
+    },
+    {
+      "id": "fairing",
+      "role": "fairing",
+      "count": 2,
+      "recoverable": false,
+      "drawOrder": 3,
+      "sepDirection": {
+        "x": -0.4,
+        "y": 0.06
+      }
+    }
+  ],
+  "animation": {
+    "durationMs": 22000,
+    "beats": [
+      {
+        "t": 0,
+        "type": "ignition",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.04,
+        "type": "holddown_release",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.06,
+        "type": "liftoff",
+        "stageIds": [
+          "core",
+          "upper",
+          "fairing",
+          "payload"
+        ]
+      },
+      {
+        "t": 0.2,
+        "type": "max_q",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.36,
+        "type": "meco",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.38,
+        "type": "sep",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.4,
+        "type": "second_ignition",
+        "stageIds": [
+          "upper"
+        ]
+      },
+      {
+        "t": 0.44,
+        "type": "boostback",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.52,
+        "type": "fairing",
+        "stageIds": [
+          "fairing"
+        ]
+      },
+      {
+        "t": 0.62,
+        "type": "entry",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.78,
+        "type": "seco",
+        "stageIds": [
+          "upper"
+        ]
+      },
+      {
+        "t": 0.8,
+        "type": "landing",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.88,
+        "type": "deploy",
+        "stageIds": [
+          "payload"
+        ]
+      }
+    ],
+    "landings": [
+      {
+        "stageId": "core",
+        "method": "rtls",
+        "x": -0.4
+      }
+    ],
+    "tracks": [
+      {
+        "stageId": "core",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.25,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.38,
+            "x": 0.16,
+            "y": 1.28,
+            "rotation": 0.28,
+            "visible": true
+          },
+          {
+            "t": 0.4,
+            "x": 0.2,
+            "y": 1.26,
+            "rotation": 0.9,
+            "visible": true
+          },
+          {
+            "t": 0.42,
+            "x": 0.18,
+            "y": 1.22,
+            "rotation": 2.2,
+            "visible": true
+          },
+          {
+            "t": 0.44,
+            "x": 0.1,
+            "y": 1.18,
+            "rotation": 2.9,
+            "visible": true
+          },
+          {
+            "t": 0.5,
+            "x": -0.12,
+            "y": 1.05,
+            "rotation": 3.05,
+            "visible": true
+          },
+          {
+            "t": 0.56,
+            "x": -0.28,
+            "y": 0.95,
+            "rotation": 3,
+            "visible": true
+          },
+          {
+            "t": 0.62,
+            "x": -0.32,
+            "y": 0.7,
+            "rotation": 2.6,
+            "visible": true
+          },
+          {
+            "t": 0.68,
+            "x": -0.36,
+            "y": 0.42,
+            "rotation": 1.4,
+            "visible": true
+          },
+          {
+            "t": 0.74,
+            "x": -0.38,
+            "y": 0.28,
+            "rotation": 0.7,
+            "visible": true
+          },
+          {
+            "t": 0.8,
+            "x": -0.39,
+            "y": 0.16,
+            "rotation": 0.25,
+            "visible": true
+          },
+          {
+            "t": 0.82,
+            "x": -0.4,
+            "y": 0.08,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.84,
+            "x": -0.4,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 1,
+            "x": -0.4,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "stageId": "upper",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.25,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.38,
+            "x": 0.15,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.4,
+            "x": 0.16,
+            "y": 1.4,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.52,
+            "x": 0.24,
+            "y": 2.05,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.78,
+            "x": 0.38,
+            "y": 3.2,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.88,
+            "x": 0.43,
+            "y": 3.4,
+            "rotation": 0.08,
+            "visible": true
+          },
+          {
+            "t": 1,
+            "x": 0.48,
+            "y": 3.55,
+            "rotation": 0.08,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "stageId": "payload",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.25,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.38,
+            "x": 0.15,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.4,
+            "x": 0.16,
+            "y": 1.4,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.52,
+            "x": 0.24,
+            "y": 2.07,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.78,
+            "x": 0.38,
+            "y": 3.22,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.88,
+            "x": 0.42,
+            "y": 3.42,
+            "rotation": 0.08,
+            "visible": true
+          },
+          {
+            "t": 1,
+            "x": 0.44,
+            "y": 3.7,
+            "rotation": 0.06,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "stageId": "fairing",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.25,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.38,
+            "x": 0.15,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.4,
+            "x": 0.16,
+            "y": 1.4,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.52,
+            "x": 0.24,
+            "y": 2.05,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.54,
+            "x": 0.1,
+            "y": 2.1,
+            "rotation": -0.15,
+            "visible": true
+          },
+          {
+            "t": 0.58,
+            "x": -0.08,
+            "y": 2.18,
+            "rotation": -0.35,
+            "visible": true
+          },
+          {
+            "t": 0.62,
+            "x": -0.22,
+            "y": 2.22,
+            "rotation": -0.5,
+            "visible": false
+          },
+          {
+            "t": 1,
+            "x": -0.4,
+            "y": 2.1,
+            "rotation": -0.7,
+            "visible": false
+          }
+        ]
+      }
+    ]
+  }
+}

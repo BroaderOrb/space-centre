@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 96" width="44" height="96" fill="none">
+  <!-- Cone + two shoulders. No lattice. -->
+  <path fill="#8B93A7" d="M6 92h32l-8-44H14z"/>
+  <rect x="14" y="30" width="16" height="18" fill="#8B93A7"/>
+  <rect x="16" y="14" width="12" height="16" fill="#8B93A7"/>
+  <path fill="#8B93A7" d="M16 14h12L22 4z"/>
+  <rect x="14" y="48" width="16" height="1" fill="#3A4154"/>
+  <rect x="14" y="30" width="16" height="1" fill="#3A4154"/>
+</svg>

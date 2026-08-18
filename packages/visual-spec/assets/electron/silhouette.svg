@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 96" width="32" height="96" fill="none">
+  <!-- Pencil stack, two seams. -->
+  <rect x="13" y="40" width="6" height="52" fill="#8B93A7"/>
+  <rect x="13.5" y="20" width="5" height="20" fill="#8B93A7"/>
+  <path fill="#8B93A7" d="M13.5 20h5L16 6z"/>
+  <rect x="13" y="40" width="6" height="1" fill="#3A4154"/>
+  <rect x="13.5" y="20" width="5" height="1" fill="#3A4154"/>
+</svg>

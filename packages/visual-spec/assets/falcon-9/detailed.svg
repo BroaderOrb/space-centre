@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 192" width="64" height="192" fill="none">
+  <!-- Block 5. Stowed legs/fins as nubs. No baked plume. -->
+  <path fill="#3A4154" d="M24 184h16l-2-8H26z"/>
+  <rect x="20" y="168" width="3" height="16" fill="#3A4154"/>
+  <rect x="41" y="168" width="3" height="16" fill="#3A4154"/>
+  <rect x="24" y="78" width="16" height="98" fill="#1A1D26"/>
+  <rect x="20" y="82" width="4" height="8" fill="#3A4154"/>
+  <rect x="40" y="82" width="4" height="8" fill="#3A4154"/>
+  <rect x="24" y="74" width="16" height="5" fill="#8B93A7"/>
+  <rect x="25" y="42" width="14" height="32" fill="#D6DCE8"/>
+  <path fill="#D6DCE8" d="M25 42h14c0 0-1-20-7-36-6 16-7 36-7 36z"/>
+</svg>

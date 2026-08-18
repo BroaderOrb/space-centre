@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- Three Block-5 cores, stowed hardware, shared fairing. -->
+  <rect x="16" y="80" width="12" height="104" fill="#1A1D26"/>
+  <rect x="34" y="78" width="12" height="106" fill="#1A1D26"/>
+  <rect x="52" y="80" width="12" height="104" fill="#1A1D26"/>
+  <rect x="13" y="168" width="3" height="16" fill="#3A4154"/>
+  <rect x="64" y="168" width="3" height="16" fill="#3A4154"/>
+  <rect x="34" y="74" width="12" height="5" fill="#8B93A7"/>
+  <rect x="35" y="42" width="10" height="32" fill="#D6DCE8"/>
+  <path fill="#D6DCE8" d="M35 42h10c0 0-1-18-5-34-4 16-5 34-5 34z"/>
+</svg>

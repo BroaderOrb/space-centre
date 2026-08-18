@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 96" width="48" height="96" fill="none">
+  <!-- Cluster, spacecraft, LES. -->
+  <ellipse cx="24" cy="58" rx="5" ry="28" fill="#8B93A7"/>
+  <ellipse cx="14" cy="64" rx="5" ry="22" fill="#8B93A7"/>
+  <ellipse cx="34" cy="64" rx="5" ry="22" fill="#8B93A7"/>
+  <rect x="20" y="22" width="8" height="16" fill="#8B93A7"/>
+  <path fill="#8B93A7" d="M20 22h8l-4-8z"/>
+  <rect x="23" y="4" width="2" height="12" fill="#3A4154"/>
+</svg>

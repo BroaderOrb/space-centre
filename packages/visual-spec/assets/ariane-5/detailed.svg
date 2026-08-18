@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- White EPC, dark EAP, large fairing. -->
+  <rect x="32" y="48" width="16" height="136" fill="#D6DCE8"/>
+  <rect x="16" y="72" width="14" height="112" fill="#3A4154"/>
+  <rect x="50" y="72" width="14" height="112" fill="#3A4154"/>
+  <rect x="32" y="40" width="16" height="10" fill="#8B93A7"/>
+  <path fill="#D6DCE8" d="M32 40h16c0 0-2-22-8-36-6 14-8 36-8 36z"/>
+</svg>

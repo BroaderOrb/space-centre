@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 48" width="20" height="48" fill="none">
+  <!-- Three-core bar. Readable at 8px. -->
+  <rect x="4" y="18" width="3" height="28" fill="#1A1D26"/>
+  <rect x="8.5" y="16" width="3" height="30" fill="#1A1D26"/>
+  <rect x="13" y="18" width="3" height="28" fill="#1A1D26"/>
+  <path fill="#D6DCE8" d="M8.5 16h3L10 4z"/>
+</svg>

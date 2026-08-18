@@ -1,0 +1,664 @@
+{
+  "familyId": "saturn-v",
+  "displayName": "Saturn V",
+  "coordinateSystem": {
+    "origin": "pad",
+    "x": "downrange",
+    "y": "up",
+    "unit": "stackHeight"
+  },
+  "lod": {
+    "glyph": {
+      "id": "saturn-v/glyph",
+      "src": "/assets/visual/saturn-v/glyph.svg",
+      "lod": "glyph",
+      "viewBox": [
+        0,
+        0,
+        16,
+        48
+      ],
+      "anchor": {
+        "x": 8,
+        "y": 48
+      }
+    },
+    "silhouette": {
+      "id": "saturn-v/silhouette",
+      "src": "/assets/visual/saturn-v/silhouette.svg",
+      "lod": "silhouette",
+      "viewBox": [
+        0,
+        0,
+        32,
+        96
+      ],
+      "anchor": {
+        "x": 16,
+        "y": 96
+      }
+    },
+    "detailed": {
+      "id": "saturn-v/detailed",
+      "src": "/assets/visual/saturn-v/detailed.svg",
+      "lod": "detailed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        192
+      ],
+      "anchor": {
+        "x": 32,
+        "y": 192
+      }
+    }
+  },
+  "stageGraph": [
+    {
+      "id": "core",
+      "role": "core",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 0,
+      "plumeAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "holddownAnchor": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "upper",
+      "role": "upper",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 1,
+      "plumeAnchor": {
+        "x": 0,
+        "y": 0.38
+      }
+    },
+    {
+      "id": "kick",
+      "role": "kick",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 2,
+      "plumeAnchor": {
+        "x": 0,
+        "y": 0.62
+      }
+    },
+    {
+      "id": "payload",
+      "role": "payload",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 3
+    },
+    {
+      "id": "escape_tower",
+      "role": "escape_tower",
+      "count": 1,
+      "recoverable": false,
+      "drawOrder": 4
+    }
+  ],
+  "animation": {
+    "durationMs": 16000,
+    "beats": [
+      {
+        "t": 0,
+        "type": "ignition",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.04,
+        "type": "holddown_release",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.06,
+        "type": "liftoff",
+        "stageIds": [
+          "core",
+          "upper",
+          "kick",
+          "payload",
+          "escape_tower"
+        ]
+      },
+      {
+        "t": 0.2,
+        "type": "max_q",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.22,
+        "type": "sep",
+        "stageIds": [
+          "escape_tower"
+        ]
+      },
+      {
+        "t": 0.32,
+        "type": "meco",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.34,
+        "type": "sep",
+        "stageIds": [
+          "core"
+        ]
+      },
+      {
+        "t": 0.36,
+        "type": "second_ignition",
+        "stageIds": [
+          "upper"
+        ]
+      },
+      {
+        "t": 0.58,
+        "type": "seco",
+        "stageIds": [
+          "upper"
+        ]
+      },
+      {
+        "t": 0.6,
+        "type": "sep",
+        "stageIds": [
+          "upper"
+        ]
+      },
+      {
+        "t": 0.62,
+        "type": "second_ignition",
+        "stageIds": [
+          "kick"
+        ]
+      },
+      {
+        "t": 0.82,
+        "type": "seco",
+        "stageIds": [
+          "kick"
+        ]
+      },
+      {
+        "t": 0.88,
+        "type": "deploy",
+        "stageIds": [
+          "payload"
+        ]
+      }
+    ],
+    "tracks": [
+      {
+        "stageId": "core",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.22,
+            "x": 0.06,
+            "y": 0.58,
+            "rotation": 0.11,
+            "visible": true
+          },
+          {
+            "t": 0.32,
+            "x": 0.12,
+            "y": 1.15,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.34,
+            "x": 0.13,
+            "y": 1.22,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.18,
+            "y": 1.18,
+            "rotation": 0.35,
+            "visible": true
+          },
+          {
+            "t": 0.4,
+            "x": 0.3,
+            "y": 1.05,
+            "rotation": 0.55,
+            "visible": true
+          },
+          {
+            "t": 0.56,
+            "x": 0.7,
+            "y": 0.55,
+            "rotation": 0.85,
+            "visible": true
+          },
+          {
+            "t": 0.7,
+            "x": 0.95,
+            "y": 0.18,
+            "rotation": 1.1,
+            "visible": false
+          },
+          {
+            "t": 1,
+            "x": 1.1,
+            "y": 0.05,
+            "rotation": 1.2,
+            "visible": false
+          }
+        ]
+      },
+      {
+        "stageId": "upper",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.22,
+            "x": 0.06,
+            "y": 0.58,
+            "rotation": 0.11,
+            "visible": true
+          },
+          {
+            "t": 0.32,
+            "x": 0.12,
+            "y": 1.15,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.34,
+            "x": 0.13,
+            "y": 1.22,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.56,
+            "x": 0.26,
+            "y": 2.3,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.58,
+            "x": 0.28,
+            "y": 2.4,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.6,
+            "x": 0.3,
+            "y": 2.42,
+            "rotation": 0.22,
+            "visible": true
+          },
+          {
+            "t": 0.64,
+            "x": 0.42,
+            "y": 2.28,
+            "rotation": 0.4,
+            "visible": true
+          },
+          {
+            "t": 0.78,
+            "x": 0.78,
+            "y": 1.7,
+            "rotation": 0.7,
+            "visible": false
+          },
+          {
+            "t": 1,
+            "x": 0.95,
+            "y": 1.2,
+            "rotation": 0.85,
+            "visible": false
+          }
+        ]
+      },
+      {
+        "stageId": "kick",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.22,
+            "x": 0.06,
+            "y": 0.58,
+            "rotation": 0.11,
+            "visible": true
+          },
+          {
+            "t": 0.32,
+            "x": 0.12,
+            "y": 1.15,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.34,
+            "x": 0.13,
+            "y": 1.22,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.58,
+            "x": 0.28,
+            "y": 2.42,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.6,
+            "x": 0.29,
+            "y": 2.5,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.62,
+            "x": 0.3,
+            "y": 2.6,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.82,
+            "x": 0.4,
+            "y": 3.4,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.88,
+            "x": 0.43,
+            "y": 3.55,
+            "rotation": 0.08,
+            "visible": true
+          },
+          {
+            "t": 1,
+            "x": 0.5,
+            "y": 3.75,
+            "rotation": 0.08,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "stageId": "payload",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.22,
+            "x": 0.06,
+            "y": 0.58,
+            "rotation": 0.11,
+            "visible": true
+          },
+          {
+            "t": 0.32,
+            "x": 0.12,
+            "y": 1.15,
+            "rotation": 0.18,
+            "visible": true
+          },
+          {
+            "t": 0.34,
+            "x": 0.13,
+            "y": 1.22,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.36,
+            "x": 0.14,
+            "y": 1.32,
+            "rotation": 0.2,
+            "visible": true
+          },
+          {
+            "t": 0.58,
+            "x": 0.28,
+            "y": 2.42,
+            "rotation": 0.16,
+            "visible": true
+          },
+          {
+            "t": 0.82,
+            "x": 0.4,
+            "y": 3.42,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.88,
+            "x": 0.42,
+            "y": 3.58,
+            "rotation": 0.08,
+            "visible": true
+          },
+          {
+            "t": 1,
+            "x": 0.44,
+            "y": 3.85,
+            "rotation": 0.06,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "stageId": "escape_tower",
+        "samples": [
+          {
+            "t": 0,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.04,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.06,
+            "x": 0,
+            "y": 0.04,
+            "rotation": 0,
+            "visible": true
+          },
+          {
+            "t": 0.2,
+            "x": 0.05,
+            "y": 0.5,
+            "rotation": 0.1,
+            "visible": true
+          },
+          {
+            "t": 0.22,
+            "x": 0.08,
+            "y": 0.72,
+            "rotation": 0.08,
+            "visible": true
+          },
+          {
+            "t": 0.24,
+            "x": 0.12,
+            "y": 0.92,
+            "rotation": 0.04,
+            "visible": true
+          },
+          {
+            "t": 0.28,
+            "x": 0.18,
+            "y": 1.12,
+            "rotation": 0.02,
+            "visible": true
+          },
+          {
+            "t": 0.32,
+            "x": 0.24,
+            "y": 1.28,
+            "rotation": 0,
+            "visible": false
+          },
+          {
+            "t": 1,
+            "x": 0.32,
+            "y": 1.45,
+            "rotation": 0,
+            "visible": false
+          }
+        ]
+      }
+    ]
+  }
+}

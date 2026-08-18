@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 96" width="48" height="96" fill="none">
+  <!-- Four strap-ons around a wide core. -->
+  <rect x="20" y="18" width="8" height="72" fill="#8B93A7"/>
+  <rect x="10" y="34" width="6" height="56" fill="#8B93A7"/>
+  <rect x="32" y="34" width="6" height="56" fill="#8B93A7"/>
+  <rect x="15" y="38" width="5" height="50" fill="#3A4154"/>
+  <rect x="28" y="38" width="5" height="50" fill="#3A4154"/>
+  <path fill="#8B93A7" d="M20 18h8L24 4z"/>
+  <rect x="20" y="34" width="8" height="1" fill="#3A4154"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 192" width="80" height="192" fill="none">
+  <!-- Beige core, dark SRBs, Orion + LAS. No plume. -->
+  <rect x="32" y="28" width="16" height="156" fill="#C9B8A0"/>
+  <rect x="16" y="52" width="14" height="128" fill="#3A4154"/>
+  <rect x="50" y="52" width="14" height="128" fill="#3A4154"/>
+  <rect x="34" y="18" width="12" height="12" fill="#D6DCE8"/>
+  <rect x="37" y="4" width="6" height="16" fill="#3A4154"/>
+  <rect x="32" y="96" width="16" height="2" fill="#3A4154"/>
+</svg>

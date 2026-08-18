@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 48" width="20" height="48" fill="none">
+  <!-- Wide conical first stage. -->
+  <path fill="#8B93A7" d="M4 46h12l-3-26H7z"/>
+  <rect x="7.5" y="12" width="5" height="10" fill="#8B93A7"/>
+  <path fill="#D6DCE8" d="M7.5 12h5L10 4z"/>
+</svg>
