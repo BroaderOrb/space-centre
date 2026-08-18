@@ -1,0 +1,46 @@
+# space-centre-api
+#
+# Two Hono trees, two Machine ports (architecture Decision 10):
+#   :8080  public-only — Anycast [http_service] (80/443 → 8080)
+#   :8081  full app    — process listen only, not a Fly Proxy service
+#
+# Fly Proxy maps each external port to one internal_port on every IP the app
+# has (public Anycast and Flycast share that map). A second [[services]] on
+# port 80 next to [http_service] is either a deploy clash or it publishes
+# writers on the stolen public hostname. There is no Flycast-only port flag.
+#
+# Full-app reachability (architecture's .internal fallback):
+#   Agent:      SC_API_BASE=http://space-centre-api.internal:8081  (6PN, IPv6)
+#   Laptop:     fly proxy 8081:8081 then SC_API_BASE=http://127.0.0.1:8081
+# Do not use http://space-centre-api.flycast — that is proxy :80 → :8080
+# (public tree; /v1/internal/* → 404, and force_https 301s HTTP).
+#
+# Deploy from the repo root so the Docker context includes apps/ + packages/:
+#   fly deploy . -c infra/fly/api/fly.toml
+#
+# Exactly one Machine (Decision 19). Do not raise min without moving the limiter.
+
+app = "space-centre-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "../../docker/api.Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "15s"
+    method = "GET"
+    timeout = "2s"
+    path = "/v1/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -1,0 +1,14 @@
+.git
+.github
+**/.venv
+**/node_modules
+**/dist
+**/*.log
+.env
+.env.*
+!.env.example
+apps/researcher/out
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.turbo
