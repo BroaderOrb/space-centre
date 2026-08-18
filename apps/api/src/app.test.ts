@@ -101,6 +101,9 @@ describe("two Hono trees", () => {
     });
     assert.equal(withBearer.status, 404);
     assert.deepEqual(withBearer.body, { error: "not_found" });
+    assert.equal(rateHeaders(withBearer.headers).limit, "60");
+    assert.ok(rateHeaders(withBearer.headers).remaining);
+    assert.ok(rateHeaders(withBearer.headers).reset);
   });
 
   it("full tree 401s writer paths without a key", async () => {
@@ -181,6 +184,13 @@ describe("API keys: create, list, revoke", () => {
     assert.equal(created.body.key_hash, undefined);
     assert.equal(verifyApiKey(PEPPER, raw as string, hashApiKey(PEPPER, raw as string)), true);
 
+    // Persist path: minted raw must authenticate against the store HMAC, not a local re-hash.
+    const used = await requestJson(app, "POST", "/v1/internal/launches", {
+      headers: { authorization: `Bearer ${raw as string}` },
+    });
+    assert.equal(used.status, 501);
+    assert.deepEqual(used.body, { error: "not_implemented" });
+
     const listed = await requestJson(app, "GET", "/v1/admin/keys", {
       headers: { authorization: `Bearer ${admin.raw}` },
     });
@@ -237,6 +247,55 @@ describe("API keys: create, list, revoke", () => {
     });
     assert.equal(hidden.status, 404);
     assert.deepEqual(hidden.body, { error: "not_found" });
+    assert.ok(rateHeaders(hidden.headers).limit);
+    assert.ok(rateHeaders(hidden.headers).remaining);
+    assert.ok(rateHeaders(hidden.headers).reset);
+  });
+
+  it("admin is not a write superset", async () => {
+    const store = createMemoryKeyStore();
+    const admin = await seedKey(store, { scopes: ["admin"] });
+    const app = createFullApp(spec, { pepper: PEPPER, keyStore: store });
+
+    const write = await requestJson(app, "POST", "/v1/internal/launches", {
+      headers: { authorization: `Bearer ${admin.raw}` },
+    });
+    assert.equal(write.status, 403);
+    assert.deepEqual(write.body, { error: "forbidden" });
+  });
+
+  it("rejects unknown create fields and stores blank owner_label as null", async () => {
+    const store = createMemoryKeyStore();
+    const admin = await seedKey(store, { scopes: ["admin"] });
+    const app = createFullApp(spec, { pepper: PEPPER, keyStore: store });
+
+    const extra = await requestJson(app, "POST", "/v1/admin/keys", {
+      headers: { authorization: `Bearer ${admin.raw}` },
+      body: { name: "x", scopes: ["launches:read"], stripe_customer: "cus_1" },
+    });
+    assert.equal(extra.status, 400);
+
+    const blank = await requestJson(app, "POST", "/v1/admin/keys", {
+      headers: { authorization: `Bearer ${admin.raw}` },
+      body: { name: "reader", scopes: ["launches:read"], owner_label: "  " },
+    });
+    assert.equal(blank.status, 200);
+    assert.equal(blank.body.owner_label, null);
+  });
+
+  it("memory revoke is atomic: second caller gets already_revoked", async () => {
+    const store = createMemoryKeyStore();
+    const admin = await seedKey(store, { scopes: ["admin"] });
+    const firstAt = new Date("2026-08-18T01:00:00.000Z");
+    const secondAt = new Date("2026-08-18T02:00:00.000Z");
+    const first = await store.revoke(admin.row.id, firstAt);
+    const second = await store.revoke(admin.row.id, secondAt);
+    assert.equal(first.status, "revoked");
+    if (first.status !== "revoked") throw new Error("expected revoked");
+    assert.equal(first.row.revokedAt?.toISOString(), firstAt.toISOString());
+    assert.equal(second.status, "already_revoked");
+    if (second.status !== "already_revoked") throw new Error("expected already_revoked");
+    assert.equal(second.row.revokedAt?.toISOString(), firstAt.toISOString());
   });
 
   it("revoked and unknown keys are 401", async () => {
@@ -259,6 +318,52 @@ describe("API keys: create, list, revoke", () => {
 
 describe("rate-limit headers", () => {
   const spec = loadCommittedOpenApi();
+
+  it("anonymous buckets use Fly-Client-IP, not spoofable X-Forwarded-For", async () => {
+    const limiter = createRateLimiter({ windowMs: 60_000 });
+    const app = createFullApp(spec, { limiter });
+    const first = await requestJson(app, "GET", "/v1/health", {
+      headers: {
+        "fly-client-ip": "203.0.113.9",
+        "x-forwarded-for": "1.1.1.1, 203.0.113.9",
+      },
+    });
+    const second = await requestJson(app, "GET", "/v1/health", {
+      headers: {
+        "fly-client-ip": "203.0.113.9",
+        "x-forwarded-for": "8.8.8.8, 203.0.113.9",
+      },
+    });
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    assert.equal(rateHeaders(first.headers).limit, "60");
+    assert.equal(rateHeaders(second.headers).limit, "60");
+    assert.equal(rateHeaders(second.headers).remaining, "58");
+  });
+
+  it("sets X-RateLimit-Limit from the key scope class", async () => {
+    const store = createMemoryKeyStore();
+    const reader = await seedKey(store, { scopes: ["launches:read"] });
+    const writer = await seedKey(store, { scopes: ["launches:write"] });
+    const admin = await seedKey(store, { scopes: ["admin"] });
+    const app = createFullApp(spec, { pepper: PEPPER, keyStore: store });
+
+    const read = await requestJson(app, "GET", "/v1/health", {
+      headers: { authorization: `Bearer ${reader.raw}` },
+    });
+    const write = await requestJson(app, "GET", "/v1/health", {
+      headers: { authorization: `Bearer ${writer.raw}` },
+    });
+    const adm = await requestJson(app, "GET", "/v1/health", {
+      headers: { authorization: `Bearer ${admin.raw}` },
+    });
+    assert.equal(read.status, 200);
+    assert.equal(write.status, 200);
+    assert.equal(adm.status, 200);
+    assert.equal(rateHeaders(read.headers).limit, "600");
+    assert.equal(rateHeaders(write.headers).limit, "120");
+    assert.equal(rateHeaders(adm.headers).limit, "600");
+  });
 
   it("returns 429 with headers once the in-process window is exhausted", async () => {
     const limiter = createRateLimiter({ windowMs: 60_000 });

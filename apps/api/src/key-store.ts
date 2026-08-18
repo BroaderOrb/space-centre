@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "./db/client.js";
 import { apiKeys } from "./db/schema.js";
 import type { ApiKeyKind, ApiKeyScope } from "./keys.js";
@@ -16,12 +16,17 @@ export type ApiKeyRow = {
   ownerLabel: string | null;
 };
 
+export type RevokeResult =
+  | { status: "revoked"; row: ApiKeyRow }
+  | { status: "already_revoked"; row: ApiKeyRow }
+  | { status: "not_found" };
+
 export type KeyStore = {
   insert(row: ApiKeyRow): Promise<ApiKeyRow>;
   list(): Promise<ApiKeyRow[]>;
   findById(id: string): Promise<ApiKeyRow | null>;
   findByHash(keyHash: string): Promise<ApiKeyRow | null>;
-  revoke(id: string, at: Date): Promise<ApiKeyRow | null>;
+  revoke(id: string, at: Date): Promise<RevokeResult>;
   touchLastUsed(id: string, at: Date): Promise<void>;
 };
 
@@ -74,11 +79,14 @@ export function createMemoryKeyStore(seed: ApiKeyRow[] = []): KeyStore {
     },
     async revoke(id, at) {
       const row = byId.get(id);
-      if (!row) return null;
+      if (!row) return { status: "not_found" };
+      if (row.revokedAt) {
+        return { status: "already_revoked", row: { ...row, scopes: [...row.scopes] } };
+      }
       const updated = { ...row, revokedAt: at };
       byId.set(id, updated);
       byHash.set(updated.keyHash, updated);
-      return { ...updated, scopes: [...updated.scopes] };
+      return { status: "revoked", row: { ...updated, scopes: [...updated.scopes] } };
     },
     async touchLastUsed(id, at) {
       const row = byId.get(id);
@@ -134,9 +142,12 @@ export function createDrizzleKeyStore(): KeyStore {
       const rows = await getDb()
         .update(apiKeys)
         .set({ revokedAt: at })
-        .where(eq(apiKeys.id, id))
+        .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)))
         .returning();
-      return rows[0] ? fromDb(rows[0]) : null;
+      if (rows[0]) return { status: "revoked", row: fromDb(rows[0]) };
+      const existing = await getDb().select().from(apiKeys).where(eq(apiKeys.id, id)).limit(1);
+      if (!existing[0]) return { status: "not_found" };
+      return { status: "already_revoked", row: fromDb(existing[0]) };
     },
     async touchLastUsed(id, at) {
       await getDb().update(apiKeys).set({ lastUsedAt: at }).where(eq(apiKeys.id, id));

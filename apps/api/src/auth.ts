@@ -35,14 +35,15 @@ export function requiredScope(method: string, path: string): ApiKeyScope | null 
   return null;
 }
 
+/**
+ * Fly documents X-Forwarded-For as client-spoofable and sets Fly-Client-IP
+ * to the connecting socket. Do not trust XFF / X-Real-IP for the anonymous
+ * bucket — rotating the leftmost hop would mint a new 60/min window.
+ */
 export function clientIp(c: Context): string {
-  const forwarded = c.req.header("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const real = c.req.header("x-real-ip")?.trim();
-  return real || "unknown";
+  const fly = c.req.header("fly-client-ip")?.trim();
+  if (fly) return fly;
+  return "unknown";
 }
 
 export async function lookupApiKey(

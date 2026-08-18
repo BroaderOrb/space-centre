@@ -12,6 +12,13 @@ function dualListen(): boolean {
   return Boolean(process.env.FLY_APP_NAME) || process.env.NODE_ENV === "production";
 }
 
+if (
+  (Boolean(process.env.FLY_APP_NAME) || process.env.NODE_ENV === "production") &&
+  !process.env.API_KEY_HASH_PEPPER
+) {
+  throw new Error("API_KEY_HASH_PEPPER is required in production");
+}
+
 const openapi = loadCommittedOpenApi();
 const publicApp = createPublicApp(openapi);
 const fullApp = createFullApp(openapi);

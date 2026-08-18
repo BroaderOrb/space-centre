@@ -56,6 +56,11 @@ function parseCreateBody(body: unknown):
     return { ok: false };
   }
   const rec = body as Record<string, unknown>;
+  for (const key of Object.keys(rec)) {
+    if (key !== "name" && key !== "scopes" && key !== "kind" && key !== "owner_label") {
+      return { ok: false };
+    }
+  }
   if (typeof rec.name !== "string" || rec.name.trim().length === 0) {
     return { ok: false };
   }
@@ -76,13 +81,17 @@ function parseCreateBody(body: unknown):
   ) {
     return { ok: false };
   }
+  const label =
+    typeof rec.owner_label === "string" && rec.owner_label.trim().length > 0
+      ? rec.owner_label.trim()
+      : null;
   return {
     ok: true,
     value: {
       name: rec.name.trim(),
       scopes,
       kind,
-      owner_label: typeof rec.owner_label === "string" ? rec.owner_label : null,
+      owner_label: label,
     },
   };
 }
@@ -135,16 +144,12 @@ async function revokeApiKey(c: Context, runtime: AuthRuntime) {
   if (!id || !UUID_RE.test(id)) {
     return c.json({ error: "bad_request" }, 400);
   }
-  const existing = await runtime.keyStore.findById(id);
-  if (!existing) {
+  const result = await runtime.keyStore.revoke(id, runtime.now());
+  if (result.status === "not_found") {
     return c.json({ error: "not_found" }, 404);
   }
-  if (existing.revokedAt) {
+  if (result.status === "already_revoked") {
     return c.json({ error: "conflict" }, 409);
   }
-  const updated = await runtime.keyStore.revoke(id, runtime.now());
-  if (!updated) {
-    return c.json({ error: "not_found" }, 404);
-  }
-  return c.json(toPublicKey(updated), 200);
+  return c.json(toPublicKey(result.row), 200);
 }

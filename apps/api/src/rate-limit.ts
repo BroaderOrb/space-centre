@@ -5,6 +5,11 @@
  */
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 
+/** Hard cap so a unique-IP flood cannot grow the Map without bound. */
+export const RATE_LIMIT_MAX_BUCKETS = 4096;
+
+const SWEEP_EVERY = 32;
+
 export const RATE_LIMITS = {
   anonymous: 60,
   "launches:read": 600,
@@ -23,6 +28,7 @@ export type RateLimitDecision = {
 
 export type RateLimiter = {
   take(bucketKey: string, limit: number, nowMs?: number): RateLimitDecision;
+  size(): number;
 };
 
 type Bucket = {
@@ -33,6 +39,7 @@ type Bucket = {
 export type RateLimiterOptions = {
   windowMs?: number;
   now?: () => number;
+  maxBuckets?: number;
 };
 
 export function limitForScopes(scopes: readonly string[] | undefined): number {
@@ -47,10 +54,11 @@ export function limitForScopes(scopes: readonly string[] | undefined): number {
 export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter {
   const windowMs = options.windowMs ?? RATE_LIMIT_WINDOW_MS;
   const nowFn = options.now ?? Date.now;
+  const maxBuckets = options.maxBuckets ?? RATE_LIMIT_MAX_BUCKETS;
   const buckets = new Map<string, Bucket>();
+  let takes = 0;
 
-  function sweep(nowMs: number): void {
-    if (buckets.size < 1024) return;
+  function sweepExpired(nowMs: number): void {
     for (const [key, bucket] of buckets) {
       if (nowMs >= bucket.resetAt) buckets.delete(key);
     }
@@ -58,12 +66,23 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
 
   return {
     take(bucketKey, limit, nowMs = nowFn()) {
-      sweep(nowMs);
+      takes += 1;
+      if (takes % SWEEP_EVERY === 0) sweepExpired(nowMs);
+
       let bucket = buckets.get(bucketKey);
-      if (!bucket || nowMs >= bucket.resetAt) {
+      if (bucket && nowMs >= bucket.resetAt) {
+        buckets.delete(bucketKey);
+        bucket = undefined;
+      }
+      if (!bucket) {
+        if (buckets.size >= maxBuckets) {
+          const oldest = buckets.keys().next().value;
+          if (oldest !== undefined) buckets.delete(oldest);
+        }
         bucket = { count: 0, resetAt: nowMs + windowMs };
         buckets.set(bucketKey, bucket);
       }
+
       bucket.count += 1;
       const remaining = Math.max(0, limit - bucket.count);
       return {
@@ -72,6 +91,9 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
         remaining,
         reset: Math.floor(bucket.resetAt / 1000),
       };
+    },
+    size() {
+      return buckets.size;
     },
   };
 }

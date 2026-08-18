@@ -44,4 +44,17 @@ describe("in-process rate limiter", () => {
     assert.equal(after.allowed, true);
     assert.equal(after.remaining, 1);
   });
+
+  it("caps the map and evicts oldest buckets", () => {
+    const limiter = createRateLimiter({
+      windowMs: 60_000,
+      now: () => 1_000_000,
+      maxBuckets: 8,
+    });
+    for (let i = 0; i < 40; i += 1) {
+      limiter.take(`ip:${i}`, 60);
+    }
+    assert.ok(limiter.size() <= 8);
+    assert.ok(limiter.size() > 0);
+  });
 });
