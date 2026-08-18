@@ -1,5 +1,5 @@
 # Space Centre command surface.
-# Week 0: Postgres only. Later PRs wire generate / migrate / seed / dev.
+# Week 0: just dev starts Compose Postgres. Later PRs wire API + Vite into dev.
 
 postgres:
     docker compose up -d postgres
@@ -20,8 +20,8 @@ seed:
 admin-key:
     @echo "admin-key: bootstrap first admin key (PR-B03)"
 
-dev:
-    @echo "dev: Compose Postgres + API :8080 + Vite (PR-B01 / PR-D05)"
+# API :8080 + Vite land on Tracks B / D. Postgres is enough for Timeline on fixtures.
+dev: postgres
 
 agent-once:
     @echo "agent-once: python -m agent (PR-E01+)"
