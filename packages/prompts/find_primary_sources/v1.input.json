@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://space-centre.dev/prompts/find_primary_sources/v1.input.json",
   "title": "FindPrimarySourcesV1Input",
-  "description": "Agent-assembled payload for find_primary_sources@v1. Always used on failure*. Retrieved text must include any URL the model may propose.",
+  "description": "Agent-assembled payload for find_primary_sources@v1. Always used on failure*. Every proposed URL must appear in sources[].text or sources[].url.",
   "type": "object",
   "additionalProperties": false,
   "required": ["launch", "sources"],
@@ -14,7 +14,7 @@
       "type": "array",
       "items": { "type": "string", "format": "uri", "minLength": 1 },
       "uniqueItems": true,
-      "description": "URLs already stored on the launch. Propose these again only to correct kind, weight, or title."
+      "description": "URLs already stored on the launch. Skip unless sources[].text or sources[].url supports a correction of kind, weight, or title."
     },
     "sources": {
       "type": "array",

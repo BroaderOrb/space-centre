@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://space-centre.dev/prompts/find_primary_sources/v1.output.json",
   "title": "FindPrimarySourcesV1Output",
-  "description": "Agent parse contract for find_primary_sources@v1. Maps to PUT /v1/internal/launches/{id}/sources (merge by URL). Every proposed URL must appear in the retrieved input text.",
+  "description": "Agent parse contract for find_primary_sources@v1. Maps to PUT /v1/internal/launches/{id}/sources (merge by URL). Every proposed URL must appear in sources[].text or sources[].url.",
   "type": "object",
   "additionalProperties": false,
   "required": ["sources", "needs_review"],
@@ -28,7 +28,7 @@
           "type": "string",
           "format": "uri",
           "minLength": 1,
-          "description": "Must appear in retrieved source text or existing_source_urls. Never invent."
+          "description": "Must appear in sources[].text or sources[].url. Never invent. existing_source_urls alone is not enough."
         },
         "title": { "type": "string", "minLength": 1 },
         "kind": {
@@ -52,7 +52,7 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 },
-          "description": "Input sources[].id values whose text contained this URL."
+          "description": "Input sources[].id values whose text or url contained this URL. minItems 1; do not invent ids."
         }
       }
     }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://space-centre.dev/prompts/discover_changes/v1.input.json",
   "title": "DiscoverChangesV1Input",
-  "description": "Agent-assembled payload for discover_changes@v1: yesterday's our-API snapshot plus today's incremental LL2 delta. Used only when the structured match is ambiguous.",
+  "description": "Agent-assembled payload for discover_changes@v1: candidate-matching catalog rows plus today's incremental LL2 delta. Used only when the structured match is ambiguous.",
   "type": "object",
   "additionalProperties": false,
   "required": ["our_snapshot", "ll2_delta"],
@@ -10,7 +10,7 @@
     "our_snapshot": {
       "type": "array",
       "items": { "$ref": "#/$defs/snapshotRow" },
-      "description": "Compact rows from GET /v1/launches (typically updatedSince the last successful cursor)."
+      "description": "Candidate-matching set: possible matches for the delta rows, each with public_id and external_ids. Not the incremental GET /v1/launches?updatedSince= page, which omits unchanged catalog rows the model must compare against."
     },
     "ll2_delta": {
       "type": "array",

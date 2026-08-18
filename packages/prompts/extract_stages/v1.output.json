@@ -27,7 +27,7 @@
     },
     "needs_review": {
       "type": "boolean",
-      "description": "True when serial, recovery, or failure timing is unsourced or conflicting, or when a failure* stack lacks an official/operator source."
+      "description": "True when serial, recovery, or a normalized failure t is unsourced or conflicting, or when a failure* stack lacks an official/operator source."
     }
   },
   "$defs": {
@@ -99,7 +99,7 @@
           "items": {
             "$ref": "https://space-centre.dev/schema/common.json#/$defs/extraBeat"
           },
-          "description": "Additional beats (e.g. failure). stage_ids are template keys."
+          "description": "Additional beats. extraBeat.t is a normalized 0–1 animation clock, not T+ seconds. Omit a failure beat when sources do not support a normalized t."
         }
       }
     }
