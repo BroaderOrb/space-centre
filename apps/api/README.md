@@ -27,7 +27,10 @@ pnpm --filter @space-centre/api dev
 - `GET /v1/ready` — `SELECT 1` against Postgres (`DATABASE_URL`). 503 if down
 - `GET /openapi.json` — `packages/contracts/openapi/v1.yaml` converted to JSON
 - `POST/GET /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke` — HMAC keys (admin scope)
-- every other OpenAPI path — `501 { "error": "not_implemented" }` until later Track B PRs
+- public catalog: `GET /v1/timeline/index`, `GET /v1/timeline`, `GET /v1/launches*`, `GET /v1/vehicles*`
+- writers (`launches:write`): `POST/PATCH /v1/internal/launches`, visual, sources, summary, prune
+- admin: `:batch` (409 `agent_live` when `AGENT_WRITES_ENABLED`), merge, summary approve
+- Agent run/invocation routes — `501 { "error": "not_implemented" }` until PR-B07
 
 ```text
 just postgres
@@ -42,7 +45,7 @@ Hono does not emit a spec. Deploy: `fly deploy . -c infra/fly/api/fly.toml` from
 
 `Authorization: Bearer sc_live_<22>` or `sc_test_<22>` (url-safe, ≥128 bits). One `api_keys` table, `kind=live|test`. Persist HMAC-SHA256(`API_KEY_HASH_PEPPER`, raw) and the first **12 characters of the full raw key** (`sc_live_ab12`). The raw secret is returned **once** from `POST /v1/admin/keys`. List/revoke never include `key_hash` or raw.
 
-Scopes are per-route (not an “or”): `launches:read`, `launches:write`, `admin`. A write key hitting `/v1/admin/*` is 403. No Stripe types or payment columns in v1; `usage_events` (later PR) is the metering hook.
+Scopes are per-route (not an “or”): `launches:read`, `launches:write`, `admin`. A write key hitting `/v1/admin/*` is 403. No Stripe types or payment columns in v1. `usage_events` hashes `Fly-Client-IP` only (never raw XFF). Writers may send `Idempotency-Key` (24h replay).
 
 ## Rate limits (single Machine)
 

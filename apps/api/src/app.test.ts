@@ -188,8 +188,8 @@ describe("API keys: create, list, revoke", () => {
     const used = await requestJson(app, "POST", "/v1/internal/launches", {
       headers: { authorization: `Bearer ${raw as string}` },
     });
-    assert.equal(used.status, 501);
-    assert.deepEqual(used.body, { error: "not_implemented" });
+    assert.equal(used.status, 400);
+    assert.deepEqual(used.body, { error: "bad_request" });
 
     const listed = await requestJson(app, "GET", "/v1/admin/keys", {
       headers: { authorization: `Bearer ${admin.raw}` },
@@ -239,8 +239,8 @@ describe("API keys: create, list, revoke", () => {
     const stub = await requestJson(full, "POST", "/v1/internal/launches", {
       headers: { authorization: `Bearer ${writer.raw}` },
     });
-    assert.equal(stub.status, 501);
-    assert.deepEqual(stub.body, { error: "not_implemented" });
+    assert.equal(stub.status, 400);
+    assert.deepEqual(stub.body, { error: "bad_request" });
 
     const hidden = await requestJson(pub, "GET", "/v1/admin/keys", {
       headers: { authorization: `Bearer ${writer.raw}` },

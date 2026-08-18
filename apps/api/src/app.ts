@@ -1,10 +1,27 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { createGate, type AuthRuntime } from "./auth.js";
-import { pingPostgres } from "./db/client.js";
+import { defaultCatalogStore } from "./catalog-db.js";
+import type { CatalogStore } from "./catalog-store.js";
+import { getDatabaseUrl, pingPostgres } from "./db/client.js";
+import {
+  createDrizzleIdempotencyStore,
+  createMemoryIdempotencyStore,
+  type IdempotencyStore,
+} from "./idempotency.js";
 import { createDrizzleKeyStore, type KeyStore } from "./key-store.js";
 import { mountKeyRoutes } from "./keys-routes.js";
+import { parseEnvFlag } from "./launch-logic.js";
 import { createRateLimiter, type RateLimiter } from "./rate-limit.js";
+import { mountCatalogPublicRoutes } from "./public-routes.js";
+import {
+  createDrizzleUsageStore,
+  createMemoryUsageStore,
+  createUsageRecorder,
+  type UsageStore,
+} from "./usage.js";
+import { loadVisualFamilies, type FamilySpec } from "./visual-spec.js";
+import { mountCatalogWriterRoutes } from "./write-routes.js";
 
 /**
  * Two Hono trees (architecture Decision 10):
@@ -12,8 +29,8 @@ import { createRateLimiter, type RateLimiter } from "./rate-limit.js";
  *   (404, not 401) so a stolen public hostname cannot reach writers.
  * - fullApp: public + internal + admin. Local :8080 and prod :8081 (6PN).
  *
- * Handlers here are 501 stubs except health, ready, openapi, GET /, and
- * /v1/admin/keys*. Hono does not emit a spec.
+ * Catalog reads/writes are real. Agent run/invocation routes stay 501 (PR-B07).
+ * Hono does not emit a spec.
  */
 
 export type ReadyCheck = () => Promise<boolean>;
@@ -24,6 +41,11 @@ export type AppOptions = {
   keyStore?: KeyStore;
   limiter?: RateLimiter;
   now?: () => Date;
+  catalogStore?: CatalogStore;
+  usageStore?: UsageStore;
+  idempotencyStore?: IdempotencyStore;
+  visualFamilies?: Map<string, FamilySpec>;
+  agentWritesEnabled?: boolean;
 };
 
 const PLACEHOLDER_HTML = `<!doctype html>
@@ -56,13 +78,27 @@ export function resolveRuntime(options: AppOptions = {}): AuthRuntime {
   };
 }
 
+function defaultUsageStore(): UsageStore {
+  return getDatabaseUrl() ? createDrizzleUsageStore() : createMemoryUsageStore();
+}
+
+function defaultIdempotencyStore(): IdempotencyStore {
+  return getDatabaseUrl() ? createDrizzleIdempotencyStore() : createMemoryIdempotencyStore();
+}
+
 /** Public catalog, health, spec, and site placeholder. */
 export function mountPublicRoutes(
   app: Hono,
   openapi: unknown,
   options: AppOptions = {},
+  catalog?: CatalogStore,
+  families?: Map<string, FamilySpec>,
+  now?: () => Date,
 ): void {
   const readyCheck = options.readyCheck ?? pingPostgres;
+  const resolvedNow = now ?? options.now ?? (() => new Date());
+  const resolvedCatalog = catalog ?? options.catalogStore ?? defaultCatalogStore();
+  const resolvedFamilies = families ?? options.visualFamilies ?? loadVisualFamilies();
 
   app.get("/", (c) => c.html(PLACEHOLDER_HTML));
   app.get("/openapi.json", (c) => c.json(openapi));
@@ -79,41 +115,32 @@ export function mountPublicRoutes(
   app.get("/docs/*", stub);
   app.get("/assets/visual/*", stub);
 
-  app.get("/v1/timeline/index", stub);
-  app.get("/v1/timeline", stub);
-  app.get("/v1/launches", stub);
-  app.get("/v1/launches/:id/sources", stub);
-  app.get("/v1/launches/:id/summary", stub);
-  app.get("/v1/launches/:id/visual", stub);
-  app.get("/v1/launches/:id", stub);
-  app.get("/v1/vehicles", stub);
-  app.get("/v1/vehicles/:familyId", stub);
+  mountCatalogPublicRoutes(app, {
+    catalog: resolvedCatalog,
+    families: resolvedFamilies,
+    now: resolvedNow,
+  });
 }
 
 /** Writer + remaining admin stubs from the committed OpenAPI. */
-export function mountWriterRoutes(app: Hono): void {
-  // Hono treats `:` as a param marker, so the OpenAPI path cannot be registered
-  // as a pattern. Match the literal `/v1/internal/launches:batch` instead.
-  app.use(async (c, next) => {
-    if (c.req.method === "POST" && c.req.path === "/v1/internal/launches:batch") {
-      return stub(c);
-    }
-    await next();
-  });
-
-  app.post("/v1/internal/launches", stub);
-  app.post("/v1/internal/launches/merge", stub);
-  app.patch("/v1/internal/launches/:id/visual", stub);
-  app.put("/v1/internal/launches/:id/summary", stub);
-  app.patch("/v1/internal/launches/:id/summary/:summaryId", stub);
-  app.put("/v1/internal/launches/:id/sources", stub);
-  app.patch("/v1/internal/launches/:id", stub);
+export function mountWriterRoutes(
+  app: Hono,
+  deps?: {
+    catalog: CatalogStore;
+    idempotency: IdempotencyStore;
+    usage: UsageStore;
+    now: () => Date;
+    agentWritesEnabled: boolean;
+  },
+): void {
+  if (deps) {
+    mountCatalogWriterRoutes(app, deps);
+  }
 
   app.post("/v1/internal/agent/runs", stub);
   app.get("/v1/internal/agent/runs", stub);
   app.patch("/v1/internal/agent/runs/:id", stub);
   app.post("/v1/internal/agent/invocations", stub);
-  app.post("/v1/internal/maintenance/prune-usage", stub);
 
   app.get("/v1/admin/agent/runs", stub);
 }
@@ -124,12 +151,26 @@ function assemble(
   tree: "public" | "full",
 ): Hono {
   const runtime = resolveRuntime(options);
+  const catalog = options.catalogStore ?? defaultCatalogStore();
+  const usage = options.usageStore ?? defaultUsageStore();
+  const idempotency = options.idempotencyStore ?? defaultIdempotencyStore();
+  const families = options.visualFamilies ?? loadVisualFamilies();
+  const agentWritesEnabled =
+    options.agentWritesEnabled ?? parseEnvFlag(process.env.AGENT_WRITES_ENABLED);
+
   const app = new Hono();
+  app.use(createUsageRecorder(runtime, usage));
   app.use(createGate(runtime, { enforceScopes: tree === "full" }));
-  mountPublicRoutes(app, openapi, options);
+  mountPublicRoutes(app, openapi, options, catalog, families, runtime.now);
   if (tree === "full") {
     mountKeyRoutes(app, runtime);
-    mountWriterRoutes(app);
+    mountWriterRoutes(app, {
+      catalog,
+      idempotency,
+      usage,
+      now: runtime.now,
+      agentWritesEnabled,
+    });
   } else {
     app.all("/v1/internal/*", notFound);
     app.all("/v1/admin/*", notFound);
