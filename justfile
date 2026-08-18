@@ -18,11 +18,14 @@ check-gen:
 migrate:
     pnpm --filter @space-centre/api migrate
 
+# Drizzle reads packages/fixtures/synthetic (and historical if present).
+# Python never opens Postgres.
 seed:
-    @echo "seed: apps/api loads packages/fixtures (PR-B03). Python never opens Postgres."
+    pnpm --filter @space-centre/api seed
 
+# Prints the raw key once; stores HMAC-SHA256(API_KEY_HASH_PEPPER, raw).
 admin-key:
-    @echo "admin-key: bootstrap first admin key (PR-B03)"
+    pnpm --filter @space-centre/api admin-key
 
 # All-routes Hono on 127.0.0.1:8080. No Postgres required for health/openapi.
 api:

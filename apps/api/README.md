@@ -31,9 +31,11 @@ pnpm --filter @space-centre/api dev
 ```text
 just postgres
 just migrate
+just seed
+just admin-key
 ```
 
-Migrations are Drizzle SQL in `src/db/migrations`. Python never runs them.
+Migrations and seed are Drizzle in this app. `just seed` reads `packages/fixtures/synthetic` (and `historical` if present). `just admin-key` (or `node dist/admin-key.js`) prints the raw `sc_live_` / `sc_test_` secret once and stores `HMAC-SHA256(API_KEY_HASH_PEPPER, raw)`. Python never opens Postgres.
 
 Hono does not emit a spec. Deploy: `fly deploy . -c infra/fly/api/fly.toml` from the repo root.
 
