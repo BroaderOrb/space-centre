@@ -10,9 +10,14 @@ import pytest
 from space_centre_agent.api_client import (
     DEFAULT_BASE_URL,
     MAX_ATTEMPTS,
+    FlycastTlsError,
     InternalApiClient,
     InternalApiHttpError,
     MissingServiceTokenError,
+    _default_transport,
+    _run_patch_slot,
+    flycast_local_address,
+    resolve_base_url,
 )
 from space_centre_agent.upsert import idempotency_key, upsert_loop
 from space_centre_agent.xai_client import redact_secrets
@@ -155,7 +160,7 @@ def test_write_routes_send_expected_headers_and_bodies() -> None:
         _json_response("internal_prune.json"),
     ]
     with _client(responses, captured) as client:
-        started = client.start_run(date=RUN_DATE)
+        started = client.start_run(date=RUN_DATE, attempt="proc1")
         listed = client.list_runs(status="succeeded", limit=1)
         patched = client.patch_launch(
             "1957-001",
@@ -240,7 +245,13 @@ def test_write_routes_send_expected_headers_and_bodies() -> None:
     assert runs.url.params["limit"] == "1"
 
     start = by_path[("POST", "/v1/internal/agent/runs")]
-    assert start.headers["idempotency-key"] == "agent-2026-08-18-run-start"
+    assert start.headers["idempotency-key"] == "agent-2026-08-18-run-start-proc1"
+
+    run_patch = by_path[("PATCH", "/v1/internal/agent/runs/22222222-2222-4222-8222-222222222222")]
+    assert run_patch.headers["idempotency-key"] == (
+        "agent-2026-08-18-run-22222222-2222-4222-8222-222222222222-"
+        + _run_patch_slot({"status": "succeeded", "cursor": "2026-08-18T06:00:00Z"})
+    )
 
 
 def test_get_launches_updated_since_and_external_lookup() -> None:
@@ -311,6 +322,82 @@ def test_repr_and_redact_never_include_token() -> None:
     assert "Bearer [REDACTED]" in redact_secrets(f"Authorization: Bearer {TOKEN}")
     assert "[REDACTED]" in redact_secrets(TOKEN)
     assert TOKEN not in redact_secrets(f"SC_SERVICE_TOKEN={TOKEN}")
+
+
+def test_start_run_attempt_is_per_call_and_stable_across_retries() -> None:
+    captured: list[httpx.Request] = []
+    responses = [
+        _json_response("internal_start_run.json"),
+        _json_response("internal_start_run.json"),
+        httpx.Response(429, headers={"Retry-After": "0"}, json={"error": "rate"}),
+        _json_response("internal_start_run.json"),
+    ]
+    with _client(responses, captured) as client:
+        first = client.start_run(date=RUN_DATE)
+        second = client.start_run(date=RUN_DATE)
+        retried = client.start_run(date=RUN_DATE, attempt="same-process")
+    assert first.idempotency_key != second.idempotency_key
+    assert first.idempotency_key is not None
+    assert first.idempotency_key.startswith("agent-2026-08-18-run-start-")
+    assert second.idempotency_key is not None
+    assert second.idempotency_key.startswith("agent-2026-08-18-run-start-")
+    assert retried.idempotency_key == "agent-2026-08-18-run-start-same-process"
+    assert captured[2].headers["idempotency-key"] == captured[3].headers["idempotency-key"]
+    assert captured[2].headers["idempotency-key"] == retried.idempotency_key
+
+
+def test_patch_run_failed_then_succeeded_are_distinct_keys() -> None:
+    captured: list[httpx.Request] = []
+    responses = [
+        _json_response("internal_patch_run.json"),
+        _json_response("internal_patch_run.json"),
+        _json_response("internal_patch_run.json"),
+        _json_response("internal_patch_run.json"),
+    ]
+    run_id = "22222222-2222-4222-8222-222222222222"
+    failed_body = {"status": "failed", "error": "xAI 503"}
+    succeeded_body = {"status": "succeeded", "cursor": "2026-08-18T06:00:00Z"}
+    heartbeat = {"status": "succeeded", "cursor": "2026-08-18T06:10:00Z"}
+    with _client(responses, captured) as client:
+        failed = client.patch_run(run_id, failed_body, date=RUN_DATE)
+        again = client.patch_run(run_id, failed_body, date=RUN_DATE)
+        succeeded = client.patch_run(run_id, succeeded_body, date=RUN_DATE)
+        later = client.patch_run(run_id, heartbeat, date=RUN_DATE)
+    assert failed.idempotency_key == again.idempotency_key
+    assert failed.idempotency_key != succeeded.idempotency_key
+    assert succeeded.idempotency_key != later.idempotency_key
+    assert failed.idempotency_key is not None
+    assert "-failed-" in failed.idempotency_key
+    assert succeeded.idempotency_key is not None
+    assert "-succeeded-" in succeeded.idempotency_key
+
+
+def test_flycast_binds_ipv6_and_rejects_https() -> None:
+    assert flycast_local_address("http://space-centre-api.flycast") == "::"
+    assert flycast_local_address("http://space-centre-api.internal:8081") == "::"
+    assert flycast_local_address("http://127.0.0.1:8080") is None
+    transport = _default_transport("http://space-centre-api.flycast")
+    pool = getattr(transport, "_pool", None)
+    local = getattr(pool, "_local_address", None) or getattr(pool, "local_address", None)
+    assert local == "::"
+    assert resolve_base_url("http://space-centre-api.flycast/") == "http://space-centre-api.flycast"
+    with pytest.raises(FlycastTlsError, match="http://"):
+        resolve_base_url("https://space-centre-api.flycast")
+    with pytest.raises(FlycastTlsError):
+        InternalApiClient(dry_run=True, base_url="https://space-centre-api.internal:8081")
+
+
+def test_flycast_request_scheme_stays_http() -> None:
+    captured: list[httpx.Request] = []
+    client = InternalApiClient(
+        service_token=TOKEN,
+        base_url="http://space-centre-api.flycast",
+        transport=_queue_transport([_json_response("public_list_launches.json")], captured),
+        sleeper=lambda _s: None,
+    )
+    client.get_launches()
+    assert captured[0].url.scheme == "http"
+    assert captured[0].url.host == "space-centre-api.flycast"
 
 
 def test_from_env_reads_overrides(monkeypatch: pytest.MonkeyPatch) -> None:

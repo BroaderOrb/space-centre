@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 import random
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 from urllib.parse import urlparse
@@ -34,6 +37,10 @@ class InternalApiHttpError(RuntimeError):
         super().__init__(message)
         self.status_code = status_code
         self.body = body
+
+
+class FlycastTlsError(ValueError):
+    """Flycast / 6PN do not terminate TLS; the client must use http://."""
 
 
 class _RedactingFilter(logging.Filter):
@@ -87,12 +94,39 @@ def _retry_after_s(response: httpx.Response, attempt: int) -> float:
     return _backoff_s(attempt)
 
 
+def _private_mesh_host(base_url: str) -> bool:
+    host = (urlparse(base_url).hostname or "").lower()
+    return host.endswith(".flycast") or host.endswith(".internal")
+
+
+def flycast_local_address(base_url: str) -> str | None:
+    """IPv6 bind for Flycast / .internal; None on loopback and public hosts."""
+    return "::" if _private_mesh_host(base_url) else None
+
+
+def resolve_base_url(base_url: str) -> str:
+    """Strip a trailing slash. Flycast has no TLS terminator, so reject https://."""
+    trimmed = base_url.rstrip("/")
+    if _private_mesh_host(trimmed) and urlparse(trimmed).scheme == "https":
+        raise FlycastTlsError(
+            f"Flycast does not terminate TLS; use http:// not https:// ({trimmed})"
+        )
+    return trimmed
+
+
 def _default_transport(base_url: str) -> httpx.BaseTransport:
     # Flycast / 6PN are IPv6-only; bind local v6 so we never attempt A records.
-    host = (urlparse(base_url).hostname or "").lower()
-    if host.endswith(".flycast") or host.endswith(".internal"):
-        return httpx.HTTPTransport(local_address="::")
-    return httpx.HTTPTransport()
+    local = flycast_local_address(base_url)
+    return httpx.HTTPTransport(local_address=local) if local else httpx.HTTPTransport()
+
+
+def _run_patch_slot(body: Mapping[str, Any]) -> str:
+    # Status + body digest: failed then succeeded are distinct; a retry of the
+    # same PATCH (including a cursor heartbeat) still replays.
+    status = str(body.get("status") or "patch")
+    encoded = json.dumps(dict(body), sort_keys=True, separators=(",", ":"), default=str)
+    digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:12]
+    return f"{status}-{digest}"
 
 
 def _json_body(response: httpx.Response) -> dict[str, Any]:
@@ -118,7 +152,7 @@ class InternalApiClient:
         token = (token or "").strip()
         if not dry_run and not token:
             raise MissingServiceTokenError("SC_SERVICE_TOKEN is required unless --dry-run")
-        resolved = (base_url or os.environ.get("SC_API_BASE") or DEFAULT_BASE_URL).rstrip("/")
+        resolved = resolve_base_url(base_url or os.environ.get("SC_API_BASE") or DEFAULT_BASE_URL)
         self._token = token
         self._dry_run = dry_run
         self.base_url = resolved
@@ -367,8 +401,13 @@ class InternalApiClient:
             idem_key=key,
         )
 
-    def start_run(self, *, date: Any) -> ApiResult:
-        key = self._write_key(date=date, launch_public_id="run", prompt_tag="start")
+    def start_run(self, *, date: Any, attempt: str | None = None) -> ApiResult:
+        # Per-call attempt so a same-day catch-up is a new run; _send retries
+        # reuse this key so a transport blip does not mint two rows.
+        token = (attempt or uuid.uuid4().hex).strip()
+        if not token:
+            raise ValueError("start_run attempt must be non-empty")
+        key = self._write_key(date=date, launch_public_id="run", prompt_tag=f"start-{token}")
         return self._send("POST", "/v1/internal/agent/runs", json={}, write=True, idem_key=key)
 
     def list_runs(self, *, status: str | None = None, limit: int | None = None) -> ApiResult:
@@ -385,8 +424,12 @@ class InternalApiClient:
         body: Mapping[str, Any],
         *,
         date: Any,
+        attempt: str | None = None,
     ) -> ApiResult:
-        key = self._write_key(date=date, launch_public_id="run", prompt_tag=run_id)
+        slot = (attempt or _run_patch_slot(body)).strip()
+        if not slot:
+            raise ValueError("patch_run attempt must be non-empty")
+        key = self._write_key(date=date, launch_public_id="run", prompt_tag=f"{run_id}-{slot}")
         return self._send(
             "PATCH",
             f"/v1/internal/agent/runs/{run_id}",
