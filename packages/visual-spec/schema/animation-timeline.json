@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/animation-timeline.json",
+  "title": "AnimationTimeline",
+  "description": "Playable takeoff. tracks are required — a family without them is not playable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["durationMs", "beats", "tracks"],
+  "properties": {
+    "durationMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "description": "Wall-clock length. Two-stage + landing is typically 12000–25000."
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "animation-beat.json" }
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "kinematic-track.json" }
+    },
+    "landings": {
+      "type": "array",
+      "items": { "$ref": "landing-target.json" }
+    }
+  }
+}

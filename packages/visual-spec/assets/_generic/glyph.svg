@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 48" width="16" height="48" fill="none">
+  <!-- Distant LOD: readable as a two-stage stack at 8–16 px. -->
+  <path fill="#5a616b" d="M3 46h10l-1.2-3H4.2z"/>
+  <rect x="4.5" y="24" width="7" height="19" fill="#8a919a"/>
+  <rect x="5" y="11" width="6" height="13" fill="#b4bac2"/>
+  <path fill="#cfd4da" d="M5 11h6L8 2z"/>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/asset-ref.json",
+  "title": "AssetRef",
+  "description": "Public-path drawing for one LOD. Bytes live under packages/visual-spec/assets and ship at /assets/visual/… — never in Postgres.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "src", "lod", "viewBox", "anchor"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable id, typically {familyId}/{lod}."
+    },
+    "src": {
+      "type": "string",
+      "pattern": "^/assets/visual/",
+      "description": "Same-origin public path. Matches assets/{familyId}/{lod}.{svg|png}."
+    },
+    "lod": { "$ref": "common.json#/$defs/lodLevel" },
+    "viewBox": { "$ref": "common.json#/$defs/viewBox" },
+    "anchor": { "$ref": "common.json#/$defs/point2" }
+  }
+}

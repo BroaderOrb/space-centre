@@ -8,8 +8,8 @@
   "scripts": {
     "lint": "echo \"lint: not wired yet\"",
     "typecheck": "echo \"typecheck: not wired yet\"",
-    "generate": "pnpm --filter @space-centre/contracts generate",
-    "check-gen": "pnpm --filter @space-centre/contracts check-gen",
+    "generate": "pnpm --filter @space-centre/contracts generate && pnpm --filter @space-centre/visual-spec generate",
+    "check-gen": "pnpm --filter @space-centre/contracts check-gen && pnpm --filter @space-centre/visual-spec check-gen",
     "test": "echo \"test: not wired yet\""
   }
 }

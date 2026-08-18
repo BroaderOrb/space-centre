@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/stage-node.json",
+  "title": "StageNode",
+  "description": "One node in the family stage graph. count covers side cores without extra node types.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "role", "count", "recoverable", "drawOrder"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/stageId" },
+    "role": { "$ref": "common.json#/$defs/stageRole" },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "recoverable": { "type": "boolean" },
+    "drawOrder": {
+      "type": "integer",
+      "description": "Painter order. Lower draws behind."
+    },
+    "plumeAnchor": { "$ref": "common.json#/$defs/point2" },
+    "holddownAnchor": { "$ref": "common.json#/$defs/point2" },
+    "sepDirection": { "$ref": "common.json#/$defs/point2" }
+  }
+}

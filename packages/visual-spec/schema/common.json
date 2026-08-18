@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/common.json",
+  "title": "Common",
+  "description": "Shared primitives for the Design ↔ Timeline visual-spec. Beat enum must stay aligned with packages/contracts animationBeatType.",
+  "$defs": {
+    "animationBeatType": {
+      "title": "AnimationBeatType",
+      "type": "string",
+      "enum": [
+        "ignition",
+        "holddown_release",
+        "liftoff",
+        "max_q",
+        "meco",
+        "sep",
+        "second_ignition",
+        "fairing",
+        "seco",
+        "deploy",
+        "boostback",
+        "entry",
+        "landing",
+        "failure"
+      ]
+    },
+    "lodLevel": {
+      "title": "LodLevel",
+      "type": "string",
+      "enum": ["glyph", "silhouette", "detailed"]
+    },
+    "stageRole": {
+      "title": "StageRole",
+      "type": "string",
+      "enum": [
+        "booster",
+        "core",
+        "upper",
+        "kick",
+        "payload",
+        "escape_tower",
+        "fairing",
+        "shuttle_orbiter",
+        "shuttle_et",
+        "shuttle_srm"
+      ]
+    },
+    "landingMethod": {
+      "title": "LandingMethod",
+      "type": "string",
+      "enum": ["rtls", "asds", "catch", "parachute"],
+      "description": "Landing target method. Binding recovery may still use none."
+    },
+    "familyId": {
+      "title": "FamilyId",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^_?[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Stable family slug. Underscore prefix is reserved for fallbacks (_generic)."
+    },
+    "point2": {
+      "title": "Point2",
+      "description": "2D point. AssetRef.anchor is viewBox units (pad contact). Stage anchors and sepDirection are family units.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      }
+    },
+    "viewBox": {
+      "title": "ViewBox",
+      "description": "[minX, minY, width, height] in asset units.",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "type": "number" }
+    },
+    "normalizedTime": {
+      "title": "NormalizedTime",
+      "description": "Animation clock, 0 at ignition hold-down and 1 at timeline end.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "coordinateSystem": {
+      "title": "CoordinateSystem",
+      "description": "(0,0) is pad hold-down. +Y is altitude, not screen-Y. 1.0 is stacked height at t=0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "x", "y", "unit"],
+      "properties": {
+        "origin": { "const": "pad" },
+        "x": { "const": "downrange" },
+        "y": { "const": "up" },
+        "unit": { "const": "stackHeight" }
+      }
+    },
+    "stageId": {
+      "title": "StageId",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

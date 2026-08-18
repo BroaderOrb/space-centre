@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/kinematic-track.json",
+  "title": "KinematicTrack",
+  "description": "Piecewise transform for one stage. Player lerps x/y/rotation between adjacent samples; visible is held until the next sample.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stageId", "samples"],
+  "properties": {
+    "stageId": { "$ref": "common.json#/$defs/stageId" },
+    "samples": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/kinematicSample" }
+    }
+  },
+  "$defs": {
+    "kinematicSample": {
+      "title": "KinematicSample",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "x", "y", "rotation", "visible"],
+      "properties": {
+        "t": { "$ref": "common.json#/$defs/normalizedTime" },
+        "x": {
+          "type": "number",
+          "description": "Downrange in stackHeight units."
+        },
+        "y": {
+          "type": "number",
+          "description": "Altitude in stackHeight units. Not screen-Y."
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Radians. 0 = nose +Y."
+        },
+        "visible": { "type": "boolean" }
+      }
+    }
+  }
+}

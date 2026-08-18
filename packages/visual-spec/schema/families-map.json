@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://space-centre.dev/visual-spec/families-map.json",
+  "title": "FamiliesMap",
+  "description": "API runtime map keyed by familyId. Loaded from gen/families.json — not from YAML at request time.",
+  "type": "object",
+  "additionalProperties": { "$ref": "vehicle-visual-spec.json" },
+  "propertyNames": { "$ref": "common.json#/$defs/familyId" }
+}

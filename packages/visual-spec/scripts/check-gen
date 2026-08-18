@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+/**
+ * Fail if packages/visual-spec/gen is stale relative to schema + families.
+ */
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DEFAULT_GEN_DIR, generateVisualSpec } from "./generate.mjs";
+
+function listFiles(root) {
+  const out = [];
+  if (!existsSync(root)) {
+    return out;
+  }
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+      } else {
+        out.push(path.relative(root, full).split(path.sep).join("/"));
+      }
+    }
+  };
+  walk(root);
+  return out;
+}
+
+function normalize(text) {
+  return text.replace(/\r\n/g, "\n");
+}
+
+const fresh = mkdtempSync(path.join(tmpdir(), "space-centre-visual-spec-check-"));
+try {
+  await generateVisualSpec(fresh);
+  const expected = listFiles(fresh);
+  const actual = listFiles(DEFAULT_GEN_DIR);
+  const missing = expected.filter((file) => !actual.includes(file));
+  const extra = actual.filter((file) => !expected.includes(file));
+  const changed = [];
+  for (const file of expected) {
+    if (!actual.includes(file)) {
+      continue;
+    }
+    const left = normalize(readFileSync(path.join(fresh, file), "utf8"));
+    const right = normalize(readFileSync(path.join(DEFAULT_GEN_DIR, file), "utf8"));
+    if (left !== right) {
+      changed.push(file);
+    }
+  }
+  if (missing.length || extra.length || changed.length) {
+    const lines = [
+      "packages/visual-spec/gen is stale. Run: pnpm --filter @space-centre/visual-spec generate",
+    ];
+    if (missing.length) {
+      lines.push(`missing: ${missing.join(", ")}`);
+    }
+    if (extra.length) {
+      lines.push(`extra: ${extra.join(", ")}`);
+    }
+    if (changed.length) {
+      lines.push(`changed: ${changed.join(", ")}`);
+    }
+    process.stderr.write(`${lines.join("\n")}\n`);
+    process.exit(1);
+  }
+  process.stdout.write("packages/visual-spec/gen is up to date\n");
+} finally {
+  rmSync(fresh, { recursive: true, force: true });
+}

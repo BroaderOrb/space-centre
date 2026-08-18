@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 96" width="32" height="96" fill="none">
+  <!-- Focused-far LOD: stage count only, no agency markings. -->
+  <path
+    fill="#2b3036"
+    d="M16 2c-1.4 4.6-4.6 9.2-4.8 16.4V36c0 1.2.6 2 1.6 2.3v1.4c-1.6.4-2.8 1.6-2.8 3.3V82c0 2.2 1.4 3.4 3.2 3.8L10 92h12l-2.8-6.2c1.8-.4 3.2-1.6 3.2-3.8V43c0-1.7-1.2-2.9-2.8-3.3V38.3c1-.3 1.6-1.1 1.6-2.3V18.4C20.6 11.2 17.4 6.6 16 2z"
+  />
+</svg>
