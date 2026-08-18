@@ -1,0 +1,2110 @@
+{
+  "generatedAt": "2026-08-18T00:00:00Z",
+  "count": 50,
+  "schema": "https://space-centre.dev/schema/launch-draft.json",
+  "items": [
+    {
+      "public_id": "1957-001",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1957-10-04T19:28:34Z",
+      "net_precision": "second",
+      "name": "Sputnik 1",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1957-001",
+      "vehicle_config_slug": "r-7-8k71ps",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1957-001B"
+        },
+        {
+          "system": "norad",
+          "value": "00002"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Sputnik 1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1957-001B",
+          "title": "NSSDCA Master Catalog: Sputnik 1 (1957-001B)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/history/sputnik/index.html",
+          "title": "NASA History: Sputnik and the Dawn of the Space Age",
+          "kind": "encyclopedia",
+          "weight": 40,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1958-001",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1958-02-01T03:48:00Z",
+      "net_precision": "minute",
+      "name": "Explorer 1",
+      "vehicle_family_id": "juno-i",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1958-001",
+      "vehicle_config_slug": "juno-i",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1958-001A"
+        },
+        {
+          "system": "norad",
+          "value": "00004"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Explorer 1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "ABMA / JPL"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1958-001A",
+          "title": "NSSDCA Master Catalog: Explorer 1 (1958-001A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/mission/explorer-1/",
+          "title": "NASA: Explorer 1",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19601024-nedelin",
+      "class": "orbital",
+      "status": "prelaunch_failure",
+      "featured": false,
+      "net": "1960-10-24T00:00:00Z",
+      "net_precision": "day",
+      "name": "Nedelin catastrophe",
+      "vehicle_family_id": "r-16",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "r-16",
+      "payload_groups": [
+        {
+          "name": "R-16 test",
+          "count": 1,
+          "destination": "unknown",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "Strategic Rocket Forces"
+        }
+      ]
+    },
+    {
+      "public_id": "1961-012",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1961-04-12T06:07:00Z",
+      "net_precision": "minute",
+      "name": "Vostok 1",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1961-012",
+      "vehicle_config_slug": "vostok-k",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1961-012A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Vostok 1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1961-012A",
+          "title": "NSSDCA Master Catalog: Vostok 1 (1961-012A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1961-019",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1961-08-06T06:00:00Z",
+      "net_precision": "minute",
+      "name": "Vostok 2",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1961-019",
+      "vehicle_config_slug": "vostok-k",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1961-019A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Vostok 2",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1961-019A",
+          "title": "NSSDCA Master Catalog: Vostok 2 (1961-019A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1962-003",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1962-02-20T14:47:39Z",
+      "net_precision": "second",
+      "name": "Mercury-Atlas 6",
+      "vehicle_family_id": "atlas",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1962-003",
+      "vehicle_config_slug": "atlas-lv3b",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1962-003A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Friendship 7",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1962-003A",
+          "title": "NSSDCA Master Catalog: Mercury-Atlas 6 (1962-003A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1963-023",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1963-06-16T09:29:52Z",
+      "net_precision": "second",
+      "name": "Vostok 6",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1963-023",
+      "vehicle_config_slug": "vostok-k",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1963-023A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Vostok 6",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1963-023A",
+          "title": "NSSDCA Master Catalog: Vostok 6 (1963-023A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1964-065",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1964-10-12T07:30:01Z",
+      "net_precision": "second",
+      "name": "Voskhod 1",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1964-065",
+      "vehicle_config_slug": "voskhod",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1964-065A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Voskhod 1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1964-065A",
+          "title": "NSSDCA Master Catalog: Voskhod 1 (1964-065A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1965-022",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1965-03-18T07:00:00Z",
+      "net_precision": "minute",
+      "name": "Voskhod 2",
+      "vehicle_family_id": "r-7",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1965-022",
+      "vehicle_config_slug": "voskhod",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1965-022A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Voskhod 2",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1965-022A",
+          "title": "NSSDCA Master Catalog: Voskhod 2 (1965-022A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1965-043",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1965-06-03T15:15:59Z",
+      "net_precision": "second",
+      "name": "Gemini 4",
+      "vehicle_family_id": "titan-ii",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1965-043",
+      "vehicle_config_slug": "titan-ii-glv",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1965-043A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Gemini 4",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1965-043A",
+          "title": "NSSDCA Master Catalog: Gemini 4 (1965-043A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1966-006",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1966-01-31T11:45:00Z",
+      "net_precision": "minute",
+      "name": "Luna 9",
+      "vehicle_family_id": "molniya",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1966-006",
+      "vehicle_config_slug": "molniya-m",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1966-006A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Luna 9",
+          "count": 1,
+          "destination": "interplanetary",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "lander",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-006A",
+          "title": "NSSDCA Master Catalog: Luna 9 (1966-006A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1966-020",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1966-03-16T16:41:02Z",
+      "net_precision": "second",
+      "name": "Gemini 8",
+      "vehicle_family_id": "titan-ii",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1966-020",
+      "vehicle_config_slug": "titan-ii-glv",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1966-020A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Gemini 8",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-020A",
+          "title": "NSSDCA Master Catalog: Gemini 8 (1966-020A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1967-037",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "1967-04-23T00:35:00Z",
+      "net_precision": "minute",
+      "name": "Soyuz 1",
+      "vehicle_family_id": "soyuz",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1967-037",
+      "vehicle_config_slug": "soyuz-11a511",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1967-037A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Soyuz 1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "OKB-1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-037A",
+          "title": "NSSDCA Master Catalog: Soyuz 1 (1967-037A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1968-089",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1968-10-11T15:02:45Z",
+      "net_precision": "second",
+      "name": "Apollo 7",
+      "vehicle_family_id": "saturn-ib",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1968-089",
+      "vehicle_config_slug": "saturn-ib",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1968-089A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Apollo 7 CSM",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1968-089A",
+          "title": "NSSDCA Master Catalog: Apollo 7 (1968-089A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1968-118",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1968-12-21T12:51:00Z",
+      "net_precision": "minute",
+      "name": "Apollo 8",
+      "vehicle_family_id": "saturn-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1968-118",
+      "vehicle_config_slug": "saturn-v",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1968-118A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Apollo 8 CSM",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1968-118A",
+          "title": "NSSDCA Master Catalog: Apollo 8 (1968-118A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1969-043",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1969-05-18T16:49:00Z",
+      "net_precision": "minute",
+      "name": "Apollo 10",
+      "vehicle_family_id": "saturn-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1969-043",
+      "vehicle_config_slug": "saturn-v",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1969-043A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Apollo 10 CSM/LM",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-043A",
+          "title": "NSSDCA Master Catalog: Apollo 10 (1969-043A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19690703-n1-5l",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "1969-07-03T20:18:32Z",
+      "net_precision": "second",
+      "name": "N-1 5L",
+      "vehicle_family_id": "n-1",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "n-1",
+      "payload_groups": [
+        {
+          "name": "Zond L1S-2",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "OKB-1"
+        }
+      ]
+    },
+    {
+      "public_id": "1969-059",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1969-07-16T13:32:00Z",
+      "net_precision": "minute",
+      "name": "Apollo 11",
+      "vehicle_family_id": "saturn-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1969-059",
+      "vehicle_config_slug": "saturn-v",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1969-059A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Apollo 11 CSM/LM",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059A",
+          "title": "NSSDCA Master Catalog: Apollo 11 (1969-059A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/mission/apollo-11/",
+          "title": "NASA: Apollo 11",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1970-029",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1970-04-11T19:13:00Z",
+      "net_precision": "minute",
+      "name": "Apollo 13",
+      "vehicle_family_id": "saturn-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1970-029",
+      "vehicle_config_slug": "saturn-v",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1970-029A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Apollo 13 CSM/LM",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1970-029A",
+          "title": "NSSDCA Master Catalog: Apollo 13 (1970-029A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19721123-n1-7l",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "1972-11-23T06:11:55Z",
+      "net_precision": "second",
+      "name": "N-1 7L",
+      "vehicle_family_id": "n-1",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "n-1",
+      "payload_groups": [
+        {
+          "name": "Soyuz 7K-LOK No.1",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "TsKBEM"
+        }
+      ]
+    },
+    {
+      "public_id": "1973-027",
+      "class": "orbital",
+      "status": "partial_failure",
+      "featured": false,
+      "net": "1973-05-14T17:30:00Z",
+      "net_precision": "minute",
+      "name": "Skylab 1",
+      "vehicle_family_id": "saturn-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1973-027",
+      "vehicle_config_slug": "saturn-v",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1973-027A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Skylab",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "station",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-027A",
+          "title": "NSSDCA Master Catalog: Skylab (1973-027A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "1981-034",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "1981-04-12T12:00:04Z",
+      "net_precision": "second",
+      "name": "STS-1",
+      "vehicle_family_id": "shuttle",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "1981-034",
+      "vehicle_config_slug": "shuttle-ov-102",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "1981-034A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Columbia OV-102",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1981-034A",
+          "title": "NSSDCA Master Catalog: STS-1 (1981-034A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19830926-soyuz-t-10-1",
+      "class": "orbital",
+      "status": "prelaunch_failure",
+      "featured": false,
+      "net": "1983-09-26T19:37:49Z",
+      "net_precision": "second",
+      "name": "Soyuz T-10-1",
+      "vehicle_family_id": "soyuz",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "soyuz-u",
+      "payload_groups": [
+        {
+          "name": "Soyuz T-10-1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NPO Energia"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "escape_tower",
+          "attempted": true,
+          "method": "parachute",
+          "location": "Baikonur",
+          "outcome": "landed"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19860128-challenger",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "1986-01-28T16:38:00Z",
+      "net_precision": "minute",
+      "name": "STS-51-L Challenger",
+      "vehicle_family_id": "shuttle",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "shuttle-ov-099",
+      "payload_groups": [
+        {
+          "name": "Challenger OV-099 / TDRS-B",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.nasa.gov/history/rogersrep/genindex.htm",
+          "title": "Report of the Presidential Commission on the Space Shuttle Challenger Accident (Rogers Commission)",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "1986-06-06T00:00:00Z"
+        },
+        {
+          "url": "https://ntrs.nasa.gov/citations/19860015255",
+          "title": "NTRS: Report of the Presidential Commission on the Space Shuttle Challenger Accident, Volume 1",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "1986-06-06T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-19960604-ariane-v88",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "1996-06-04T12:34:00Z",
+      "net_precision": "minute",
+      "name": "Ariane V88",
+      "vehicle_family_id": "ariane-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "ariane-5g",
+      "payload_groups": [
+        {
+          "name": "Cluster",
+          "count": 4,
+          "destination": "heo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "ESA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://esamultimedia.esa.int/docs/esa-x-1819eng.pdf",
+          "title": "ARIANE 5 Flight 501 Failure — Report by the Inquiry Board",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "1996-07-19T00:00:00Z"
+        },
+        {
+          "url": "https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report",
+          "title": "ESA: Ariane 501 — Presentation of Inquiry Board report",
+          "kind": "official_report",
+          "weight": 90,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "1996-07-23T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2003-003",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "2003-01-16T15:39:00Z",
+      "net_precision": "minute",
+      "name": "STS-107 Columbia",
+      "vehicle_family_id": "shuttle",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2003-003",
+      "vehicle_config_slug": "shuttle-ov-102",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2003-003A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Columbia OV-102 / SPACEHAB",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-003A",
+          "title": "NSSDCA Master Catalog: STS-107 (2003-003A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        },
+        {
+          "url": "https://ntrs.nasa.gov/citations/20030066167",
+          "title": "Columbia Accident Investigation Board Report (NTRS 20030066167)",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2003-08-01T00:00:00Z"
+        },
+        {
+          "url": "https://www.nasa.gov/remembering-columbia-sts-107/",
+          "title": "NASA: Remembering the Columbia STS-107 Mission",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2008-048",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2008-09-28T23:15:00Z",
+      "net_precision": "minute",
+      "name": "Falcon 1 Flight 4",
+      "vehicle_family_id": "falcon-1",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2008-048",
+      "vehicle_config_slug": "falcon-1",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2008-048A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "RatSat",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "SpaceX"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2008-048A",
+          "title": "NSSDCA Master Catalog: RatSat / Falcon 1 Flight 4 (2008-048A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2010-026",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2010-06-04T18:45:00Z",
+      "net_precision": "minute",
+      "name": "Falcon 9 Flight 1",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2010-026",
+      "vehicle_config_slug": "falcon-9-v1.0",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2010-026A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Dragon C1",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "cargo",
+          "operator": "SpaceX"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2010-026A",
+          "title": "NSSDCA Master Catalog: Dragon C1 (2010-026A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20150628-crs-7",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "2015-06-28T14:21:00Z",
+      "net_precision": "minute",
+      "name": "CRS-7",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "falcon-9-v1.1",
+      "payload_groups": [
+        {
+          "name": "Dragon CRS-7",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "cargo",
+          "operator": "NASA / SpaceX"
+        }
+      ]
+    },
+    {
+      "public_id": "2016-038",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2016-06-15T14:29:00Z",
+      "net_precision": "minute",
+      "name": "Falcon 9 first RTLS",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2016-038",
+      "vehicle_config_slug": "falcon-9-ft",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2016-038A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "ABS-2A / Eutelsat 117 West B",
+          "count": 2,
+          "destination": "geo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "ABS / Eutelsat"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "rtls",
+          "location": "LZ-1",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2016-038A",
+          "title": "NSSDCA Master Catalog: ABS-2A (2016-038A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20160901-amos-6",
+      "class": "orbital",
+      "status": "prelaunch_failure",
+      "featured": false,
+      "net": "2016-09-01T13:07:00Z",
+      "net_precision": "minute",
+      "name": "Amos-6",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "falcon-9-ft",
+      "payload_groups": [
+        {
+          "name": "Amos-6",
+          "count": 1,
+          "destination": "geo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "Spacecom"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20170525-electron-1",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "2017-05-25T04:20:00Z",
+      "net_precision": "minute",
+      "name": "Electron first",
+      "vehicle_family_id": "electron",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "electron",
+      "payload_groups": [
+        {
+          "name": "It's a Test",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "Rocket Lab"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://rocketlabcorp.com/missions/launches/its-a-test/",
+          "title": "Rocket Lab: It's a Test",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20170702-cz5-y2",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "2017-07-02T11:23:23Z",
+      "net_precision": "second",
+      "name": "Long March 5 Y2",
+      "vehicle_family_id": "long-march-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "long-march-5",
+      "payload_groups": [
+        {
+          "name": "Shijian-18",
+          "count": 1,
+          "destination": "geo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "CASC"
+        }
+      ]
+    },
+    {
+      "public_id": "2018-017",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2018-02-06T20:45:00Z",
+      "net_precision": "minute",
+      "name": "Falcon Heavy demo",
+      "vehicle_family_id": "falcon-heavy",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2018-017",
+      "vehicle_config_slug": "falcon-heavy",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2018-017A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Tesla Roadster",
+          "count": 1,
+          "destination": "heo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "booster-left",
+          "attempted": true,
+          "method": "rtls",
+          "location": "LZ-1",
+          "outcome": "landed"
+        },
+        {
+          "stage_key": "booster-right",
+          "attempted": true,
+          "method": "rtls",
+          "location": "LZ-2",
+          "outcome": "landed"
+        },
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "asds",
+          "location": "OCISLY",
+          "outcome": "lost"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2018-017A",
+          "title": "NSSDCA Master Catalog: Tesla Roadster (2018-017A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2019-074",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2019-11-11T14:56:00Z",
+      "net_precision": "minute",
+      "name": "Starlink-1",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2019-074",
+      "vehicle_config_slug": "falcon-9-block-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2019-074A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Starlink v1.0 L1",
+          "count": 60,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "constellation",
+          "operator": "SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "asds",
+          "location": "OCISLY",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2019-074A",
+          "title": "NSSDCA Master Catalog: Starlink-1 (2019-074A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2019-097",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2019-12-27T12:45:00Z",
+      "net_precision": "minute",
+      "name": "Long March 5 Y3",
+      "vehicle_family_id": "long-march-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2019-097",
+      "vehicle_config_slug": "long-march-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2019-097A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Shijian-20",
+          "count": 1,
+          "destination": "geo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "satellite",
+          "operator": "CASC"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2019-097A",
+          "title": "NSSDCA Master Catalog: Shijian-20 (2019-097A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2020-033",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2020-05-30T19:22:45Z",
+      "net_precision": "second",
+      "name": "Crew Dragon Demo-2",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2020-033",
+      "vehicle_config_slug": "falcon-9-block-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2020-033A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Crew Dragon Endeavour",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA / SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "asds",
+          "location": "JRTI",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-033A",
+          "title": "NSSDCA Master Catalog: Crew Dragon Demo-2 (2020-033A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2020-049",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2020-07-23T04:41:15Z",
+      "net_precision": "second",
+      "name": "Tianwen-1",
+      "vehicle_family_id": "long-march-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2020-049",
+      "vehicle_config_slug": "long-march-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2020-049A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Tianwen-1",
+          "count": 1,
+          "destination": "interplanetary",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "probe",
+          "operator": "CNSA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-049A",
+          "title": "NSSDCA Master Catalog: Tianwen-1 (2020-049A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2020-052",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2020-07-30T11:50:00Z",
+      "net_precision": "minute",
+      "name": "Mars 2020",
+      "vehicle_family_id": "atlas-v",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2020-052",
+      "vehicle_config_slug": "atlas-v-541",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2020-052A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Perseverance",
+          "count": 1,
+          "destination": "interplanetary",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "rover",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-052A",
+          "title": "NSSDCA Master Catalog: Mars 2020 Perseverance (2020-052A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2020-084",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2020-11-16T00:27:17Z",
+      "net_precision": "second",
+      "name": "Crew-1",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2020-084",
+      "vehicle_config_slug": "falcon-9-block-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2020-084A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Crew Dragon Resilience",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "NASA / SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "asds",
+          "location": "JRTI",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-084A",
+          "title": "NSSDCA Master Catalog: Crew-1 (2020-084A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2020-087",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2020-11-23T20:30:12Z",
+      "net_precision": "second",
+      "name": "Chang'e 5",
+      "vehicle_family_id": "long-march-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2020-087",
+      "vehicle_config_slug": "long-march-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2020-087A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Chang'e 5",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "sample_return",
+          "operator": "CNSA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-087A",
+          "title": "NSSDCA Master Catalog: Chang'e 5 (2020-087A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20210720-ns-16",
+      "class": "suborbital",
+      "status": "success",
+      "featured": false,
+      "net": "2021-07-20T13:11:00Z",
+      "net_precision": "minute",
+      "name": "New Shepard NS-16",
+      "vehicle_family_id": "new-shepard",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "new-shepard",
+      "payload_groups": [
+        {
+          "name": "NS-16 capsule",
+          "count": 1,
+          "destination": "suborbital",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "Blue Origin"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "booster",
+          "attempted": true,
+          "method": "rtls",
+          "location": "Corn Ranch",
+          "outcome": "landed"
+        }
+      ]
+    },
+    {
+      "public_id": "2021-084",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2021-09-16T00:02:56Z",
+      "net_precision": "second",
+      "name": "Inspiration4",
+      "vehicle_family_id": "falcon-9",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2021-084",
+      "vehicle_config_slug": "falcon-9-block-5",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2021-084A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Crew Dragon Resilience",
+          "count": 1,
+          "destination": "leo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "crew",
+          "operator": "SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "core",
+          "attempted": true,
+          "method": "asds",
+          "location": "JRTI",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2021-084A",
+          "title": "NSSDCA Master Catalog: Inspiration4 (2021-084A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2021-130",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2021-12-25T12:20:00Z",
+      "net_precision": "minute",
+      "name": "James Webb Space Telescope",
+      "vehicle_family_id": "ariane-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2021-130",
+      "vehicle_config_slug": "ariane-5e88",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2021-130A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "JWST",
+          "count": 1,
+          "destination": "heo",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "observatory",
+          "operator": "NASA / ESA / CSA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2021-130A",
+          "title": "NSSDCA Master Catalog: JWST (2021-130A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2022-156",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2022-11-16T06:47:44Z",
+      "net_precision": "second",
+      "name": "SLS Artemis I",
+      "vehicle_family_id": "sls",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2022-156",
+      "vehicle_config_slug": "sls-block-1",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2022-156A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Orion Artemis I",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "NASA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2022-156A",
+          "title": "NSSDCA Master Catalog: Artemis I Orion (2022-156A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2023-053",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2023-04-14T12:14:36Z",
+      "net_precision": "second",
+      "name": "JUICE",
+      "vehicle_family_id": "ariane-5",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2023-053",
+      "vehicle_config_slug": "ariane-5e88",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2023-053A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "JUICE",
+          "count": 1,
+          "destination": "interplanetary",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "probe",
+          "operator": "ESA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2023-053A",
+          "title": "NSSDCA Master Catalog: JUICE (2023-053A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20230420-starship-ift-1",
+      "class": "orbital",
+      "status": "failure",
+      "featured": false,
+      "net": "2023-04-20T13:33:00Z",
+      "net_precision": "minute",
+      "name": "Starship IFT-1",
+      "vehicle_family_id": "starship",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "starship-super-heavy",
+      "payload_groups": [
+        {
+          "name": "Starship S24",
+          "count": 1,
+          "destination": "unknown",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "booster",
+          "attempted": false,
+          "method": "none",
+          "outcome": "not_attempted"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.faa.gov/newsroom/faa-closes-spacex-starship-mishap-investigation",
+          "title": "FAA Closes SpaceX Starship Mishap Investigation",
+          "kind": "official_report",
+          "weight": 100,
+          "retrieved_at": "2026-08-18T00:00:00Z",
+          "published_at": "2023-09-08T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2023-098",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2023-07-14T09:05:17Z",
+      "net_precision": "second",
+      "name": "Chandrayaan-3",
+      "vehicle_family_id": "lvm3",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2023-098",
+      "vehicle_config_slug": "lvm3",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2023-098A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Chandrayaan-3",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "lander",
+          "operator": "ISRO"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2023-098A",
+          "title": "NSSDCA Master Catalog: Chandrayaan-3 (2023-098A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "2024-006",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2024-01-08T07:18:00Z",
+      "net_precision": "minute",
+      "name": "Vulcan Cert-1",
+      "vehicle_family_id": "vulcan",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "cospar_series": "2024-006",
+      "vehicle_config_slug": "vulcan-vc2s",
+      "external_ids": [
+        {
+          "system": "cospar_object",
+          "value": "2024-006A"
+        }
+      ],
+      "payload_groups": [
+        {
+          "name": "Peregrine",
+          "count": 1,
+          "destination": "tli",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "lander",
+          "operator": "Astrobotic / ULA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2024-006A",
+          "title": "NSSDCA Master Catalog: Peregrine (2024-006A)",
+          "kind": "structured_catalog",
+          "weight": 50,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "public_id": "sc-20241013-starship-ift-5",
+      "class": "orbital",
+      "status": "success",
+      "featured": false,
+      "net": "2024-10-13T12:25:00Z",
+      "net_precision": "minute",
+      "name": "Starship IFT-5",
+      "vehicle_family_id": "starship",
+      "visual": {
+        "family_id": "_generic",
+        "config_id": "_generic"
+      },
+      "vehicle_config_slug": "starship-super-heavy",
+      "payload_groups": [
+        {
+          "name": "Starship S30",
+          "count": 1,
+          "destination": "unknown",
+          "is_primary": true,
+          "sort_order": 0,
+          "kind": "test",
+          "operator": "SpaceX"
+        }
+      ],
+      "booster_recoveries": [
+        {
+          "stage_key": "booster",
+          "attempted": true,
+          "method": "catch",
+          "location": "Mechazilla",
+          "outcome": "landed"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.spacex.com/launches/starship-flight-5",
+          "title": "SpaceX: Starship's Fifth Flight Test",
+          "kind": "operator_manifest",
+          "weight": 70,
+          "retrieved_at": "2026-08-18T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}
