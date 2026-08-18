@@ -48,6 +48,10 @@ function rateHeaders(headers: Headers) {
 const WRITERS = [
   ["POST", "/v1/internal/launches"],
   ["POST", "/v1/internal/launches:batch"],
+  ["POST", "/v1/internal/agent/runs"],
+  ["GET", "/v1/internal/agent/runs"],
+  ["PATCH", "/v1/internal/agent/runs/00000000-0000-4000-8000-000000000001"],
+  ["POST", "/v1/internal/agent/invocations"],
 ] as const;
 
 const PEPPER = "test-pepper";

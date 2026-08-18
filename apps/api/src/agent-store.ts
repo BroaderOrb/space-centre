@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { getDatabaseUrl, getDb } from "./db/client.js";
 import { agentRuns, promptInvocations, type AgentRunCounts } from "./db/schema.js";
 import type { AgentRunStatus } from "./launch-logic.js";
@@ -138,21 +138,15 @@ function applyPatch(row: StoredRun, patch: AgentRunPatch, now: Date): StoredRun 
   return next;
 }
 
-function latestSucceeded(rows: Iterable<StoredRun>): StoredRun | null {
-  let best: StoredRun | null = null;
-  for (const row of rows) {
-    if (row.status !== "succeeded") continue;
-    if (!best) {
-      best = row;
-      continue;
-    }
-    const a = (row.finishedAt ?? row.startedAt).getTime();
-    const b = (best.finishedAt ?? best.startedAt).getTime();
-    if (a > b || (a === b && row.startedAt.getTime() > best.startedAt.getTime())) {
-      best = row;
-    }
-  }
-  return best;
+/** Newest start first. POST start and GET ?status=succeeded&limit=1 share this. */
+function compareRunsNewestFirst(a: StoredRun, b: StoredRun): number {
+  const byStart = b.startedAt.getTime() - a.startedAt.getTime();
+  if (byStart !== 0) return byStart;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+function hasCursor(row: StoredRun): boolean {
+  return typeof row.cursor === "string" && row.cursor.length > 0;
 }
 
 export function createMemoryAgentStore(): AgentStore {
@@ -161,8 +155,7 @@ export function createMemoryAgentStore(): AgentStore {
 
   return {
     async startRun(now) {
-      const previous = latestSucceeded(runs.values());
-      const previousCursor = previous?.cursor ?? null;
+      const previousCursor = (await this.listRuns({ status: "succeeded", limit: 1 }))[0]?.cursor ?? null;
       const row: StoredRun = {
         id: randomUUID(),
         status: "running",
@@ -178,12 +171,14 @@ export function createMemoryAgentStore(): AgentStore {
     },
     async listRuns(query) {
       return [...runs.values()]
-        .filter((row) => (query.status ? row.status === query.status : true))
-        .sort((a, b) => {
-          const byStart = b.startedAt.getTime() - a.startedAt.getTime();
-          if (byStart !== 0) return byStart;
-          return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+        .filter((row) => {
+          if (query.status && row.status !== query.status) return false;
+          // Cursor-read (`status=succeeded`) skips empty cursors so a later
+          // success without a cursor cannot rewind incremental LL2.
+          if (query.status === "succeeded" && !hasCursor(row)) return false;
+          return true;
         })
+        .sort(compareRunsNewestFirst)
         .slice(0, query.limit)
         .map(runToJson);
     },
@@ -262,15 +257,7 @@ export function createDrizzleAgentStore(): AgentStore {
   return {
     async startRun(now) {
       const db = getDb();
-      const previous = (
-        await db
-          .select()
-          .from(agentRuns)
-          .where(eq(agentRuns.status, "succeeded"))
-          .orderBy(desc(agentRuns.finishedAt), desc(agentRuns.startedAt))
-          .limit(1)
-      )[0];
-      const previousCursor = previous?.cursor ?? null;
+      const previousCursor = (await this.listRuns({ status: "succeeded", limit: 1 }))[0]?.cursor ?? null;
       const [created] = await db
         .insert(agentRuns)
         .values({
@@ -291,18 +278,24 @@ export function createDrizzleAgentStore(): AgentStore {
     },
     async listRuns(query) {
       const db = getDb();
+      const newest = [desc(agentRuns.startedAt), desc(agentRuns.id)] as const;
+      if (query.status === "succeeded") {
+        const rows = await db
+          .select()
+          .from(agentRuns)
+          .where(and(eq(agentRuns.status, "succeeded"), isNotNull(agentRuns.cursor), ne(agentRuns.cursor, "")))
+          .orderBy(...newest)
+          .limit(query.limit);
+        return rows.map((row) => runToJson(fromDbRun(row)));
+      }
       const rows = query.status
         ? await db
             .select()
             .from(agentRuns)
             .where(eq(agentRuns.status, query.status))
-            .orderBy(desc(agentRuns.startedAt), desc(agentRuns.id))
+            .orderBy(...newest)
             .limit(query.limit)
-        : await db
-            .select()
-            .from(agentRuns)
-            .orderBy(desc(agentRuns.startedAt), desc(agentRuns.id))
-            .limit(query.limit);
+        : await db.select().from(agentRuns).orderBy(...newest).limit(query.limit);
       return rows.map((row) => runToJson(fromDbRun(row)));
     },
     async getRun(id) {

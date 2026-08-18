@@ -137,6 +137,33 @@ describe("POST /v1/internal/agent/runs", () => {
     assert.equal(next.body.previousCursor, "keep-me");
   });
 
+  it("does not let a later succeeded run with a null cursor rewind the chain", async () => {
+    const { keys, app } = harness();
+    const writer = await seedKey(keys, ["launches:write"]);
+
+    const ok = await requestJson(app, "POST", "/v1/internal/agent/runs", { headers: auth(writer) });
+    await requestJson(app, "PATCH", `/v1/internal/agent/runs/${ok.body.id}`, {
+      headers: auth(writer),
+      body: { status: "succeeded", cursor: "keep-me" },
+    });
+    const empty = await requestJson(app, "POST", "/v1/internal/agent/runs", { headers: auth(writer) });
+    const persisted = await requestJson(app, "PATCH", `/v1/internal/agent/runs/${empty.body.id}`, {
+      headers: auth(writer),
+      body: { status: "succeeded" },
+    });
+    assert.equal(persisted.status, 200);
+    assert.equal(persisted.body.cursor, null);
+
+    const listed = await requestJson(app, "GET", "/v1/internal/agent/runs?status=succeeded&limit=1", {
+      headers: auth(writer),
+    });
+    assert.equal((listed.body.items as Json[])[0]?.cursor, "keep-me");
+
+    const next = await requestJson(app, "POST", "/v1/internal/agent/runs", { headers: auth(writer) });
+    assert.equal(next.status, 200);
+    assert.equal(next.body.previousCursor, "keep-me");
+  });
+
   it("rejects a non-empty start body", async () => {
     const { keys, app } = harness();
     const writer = await seedKey(keys, ["launches:write"]);
@@ -181,6 +208,25 @@ describe("GET /v1/internal/agent/runs", () => {
     assert.equal(succeeded.length, 1);
     assert.equal(succeeded[0]?.cursor, "second");
     assert.equal(succeeded[0]?.id, b.body.id);
+  });
+
+  it("uses startedAt order so start and GET agree when finish times overlap", async () => {
+    const store = createMemoryAgentStore();
+    const t1 = new Date("2026-08-18T00:00:01.000Z");
+    const t2 = new Date("2026-08-18T00:00:02.000Z");
+    const t3 = new Date("2026-08-18T00:00:03.000Z");
+    const t5 = new Date("2026-08-18T00:00:05.000Z");
+    const t6 = new Date("2026-08-18T00:00:06.000Z");
+
+    const a = await store.startRun(t1);
+    const b = await store.startRun(t2);
+    await store.patchRun(b.id, { status: "succeeded", cursor: "CB" }, t3);
+    await store.patchRun(a.id, { status: "succeeded", cursor: "CA" }, t5);
+
+    const listed = await store.listRuns({ status: "succeeded", limit: 1 });
+    assert.equal(listed[0]?.cursor, "CB");
+    const next = await store.startRun(t6);
+    assert.equal(next.previousCursor, "CB");
   });
 
   it("rejects unknown status and out-of-range limit", async () => {
@@ -299,6 +345,13 @@ describe("POST /v1/internal/agent/invocations", () => {
   });
 });
 
+const AGENT_WRITERS = [
+  ["POST", "/v1/internal/agent/runs"],
+  ["GET", "/v1/internal/agent/runs"],
+  ["PATCH", "/v1/internal/agent/runs/00000000-0000-4000-8000-000000000001"],
+  ["POST", "/v1/internal/agent/invocations"],
+] as const;
+
 describe("agent route auth and idempotency", () => {
   it("write key is required; admin is not a write superset; public tree 404s", async () => {
     const { keys, app, pub } = harness();
@@ -306,27 +359,24 @@ describe("agent route auth and idempotency", () => {
     const admin = await seedKey(keys, ["admin"]);
     const reader = await seedKey(keys, ["launches:read"]);
 
-    const anon = await requestJson(app, "POST", "/v1/internal/agent/runs");
-    assert.equal(anon.status, 401);
-    const asAdmin = await requestJson(app, "GET", "/v1/internal/agent/runs", { headers: auth(admin) });
-    assert.equal(asAdmin.status, 403);
-    const asReader = await requestJson(app, "POST", "/v1/internal/agent/invocations", {
-      headers: auth(reader),
-      body: {
-        run_id: randomUUID(),
-        tag: "x",
-        prompt_hash: "y",
-        model: "grok-4.6",
-        tokens_in: 0,
-        tokens_out: 0,
-        ok: true,
-      },
-    });
-    assert.equal(asReader.status, 403);
+    for (const [method, path] of AGENT_WRITERS) {
+      const anonFull = await requestJson(app, method, path);
+      assert.equal(anonFull.status, 401, `full anon ${method} ${path}`);
 
-    const hidden = await requestJson(pub, "POST", "/v1/internal/agent/runs", { headers: auth(writer) });
-    assert.equal(hidden.status, 404);
-    assert.deepEqual(hidden.body, { error: "not_found" });
+      const asAdmin = await requestJson(app, method, path, { headers: auth(admin) });
+      assert.equal(asAdmin.status, 403, `admin ${method} ${path}`);
+
+      const asReader = await requestJson(app, method, path, { headers: auth(reader) });
+      assert.equal(asReader.status, 403, `reader ${method} ${path}`);
+
+      const hidden = await requestJson(pub, method, path, { headers: auth(writer) });
+      assert.equal(hidden.status, 404, `public writer ${method} ${path}`);
+      assert.deepEqual(hidden.body, { error: "not_found" });
+
+      const anonPub = await requestJson(pub, method, path);
+      assert.equal(anonPub.status, 404, `public anon ${method} ${path}`);
+      assert.deepEqual(anonPub.body, { error: "not_found" });
+    }
   });
 
   it("replays Idempotency-Key on start", async () => {
